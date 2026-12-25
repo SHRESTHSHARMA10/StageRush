@@ -12,6 +12,10 @@ function guest() {
   let cookie = ''
   return async (path,method='GET',body,key=randomUUID()) => {
     const headers = {'Idempotency-Key':key,'Content-Type':'application/json'}
+    if(method!=='GET') {
+      const csrf=await fetch(base+'/csrf',{headers:{Cookie:cookie}})
+      headers['X-CSRF-TOKEN']=(await csrf.json()).token
+    }
     if(cookie) headers.Cookie = cookie
     const response = await fetch(base+path,{method,headers,body:JSON.stringify(body)})
     cookie = response.headers.get('set-cookie')?.split(';')[0] || cookie

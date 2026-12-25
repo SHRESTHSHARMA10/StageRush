@@ -2,7 +2,7 @@ import { Tickets } from './Tickets'
 import { useLive } from './useLive'
 import { useReservation } from './useReservation'
 import { selection, keysFor, timeLeft, type Hold } from './reservations'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { mapVenue, type Inventory, type Layout, type Performance, type Show } from './model'
 import './style.css'
@@ -51,8 +51,9 @@ function Explorer({event}:{event:Performance}) {
   const [hover,point] = useState('')
   const [view,reset] = useState(0)
   useEffect(()=>{choose([]);setQuantity(1)},[booking.revision])
-  if(!layout?.data || !inventory?.data) return <Status error={layout?.error||inventory?.error}/>
-  const arena = mapVenue(layout.data,inventory.data)
+  const arena = useMemo(()=>layout?.data && inventory?.data
+    ? mapVenue(layout.data,inventory.data) : undefined,[layout?.data,inventory?.data])
+  if(!arena) return <Status error={layout?.error||inventory?.error}/>
   const options = [...arena.zones,...arena.seats]
   const selected = hold ? keysFor(hold.selection) : draft
   const items = options.filter(o=>selected.includes(o.key))
@@ -60,6 +61,7 @@ function Explorer({event}:{event:Performance}) {
   const preview = options.find(o=>o.key===hover)
   const money = (minor:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:event.currency}).format(minor/100)
   const total = hold?.totalMinor ?? items.reduce((sum,o)=>sum+o.price,0)*(zone?quantity:1)
+  const stale = !hold && items.some(o=>!o.available || (zone && o.available<quantity))
   function pick(key:string) {
     if(busy || hold || !options.find(o=>o.key===key)?.available) return
     if(selected.includes(key)) choose(selected.filter(k=>k!==key))
@@ -106,7 +108,7 @@ function Explorer({event}:{event:Performance}) {
         </>}
         {hold ? <button disabled={busy} onClick={booking.cancel}>Release tickets</button> :
           items.length>0 && <>
-            <button className="primary" disabled={busy} onClick={()=>booking.submit(selection(selected,quantity))}>Hold for 5 minutes</button>
+            <button className="primary" disabled={busy||stale} onClick={()=>booking.submit(selection(selected,quantity))}>{stale?'Unavailable · clear selection':'Hold for 5 minutes'}</button>
             <button disabled={busy} onClick={()=>choose([])}>Clear selection</button>
           </>}
         <p role="status">{booking.message}</p>

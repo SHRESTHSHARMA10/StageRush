@@ -233,4 +233,14 @@ class StageRushIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT available FROM zone_inventory WHERE event_id=2 AND section_id=2",
                 Integer.class)).isEqualTo(196);
     }
+
+    @Test
+    void readinessAndWriteProtection(@Autowired TestRestTemplate client) {
+        var ready = client.getForEntity("/api/ready",String.class);
+        assertThat(ready.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ready.getHeaders().getFirst("Content-Security-Policy")).contains("frame-ancestors 'none'");
+        var response = client.postForEntity("/api/events/1/reservations",
+                Map.of("seatIds",List.of(1),"quantity",1),String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
 }

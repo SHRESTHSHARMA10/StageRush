@@ -1,3 +1,4 @@
+import {mutate} from './mutate'
 import {useState,useEffect,useRef} from 'react'
 import type {Hold,Selection} from './reservations'
 
@@ -35,7 +36,7 @@ export function useReservation(event:number) {
     const body = JSON.stringify(selection)
     if(retry.current.body!==body) retry.current={body,key:crypto.randomUUID()}
     try {
-      const r = await fetch(path+'s',{method:'POST',body,headers:{
+      const r = await mutate(path+'s',{method:'POST',body,headers:{
         'Content-Type':'application/json','Idempotency-Key':retry.current.key
       }})
       if(r.status===409) return finish('Selection unavailable or another hold is active. Choose again or reload.')
@@ -58,7 +59,7 @@ export function useReservation(event:number) {
     const intent=hold.id+outcome
     if(payment.current.intent!==intent) payment.current={intent,key:crypto.randomUUID()}
     try {
-      const r=await fetch('/api/reservations/'+hold.id+'/checkout',{
+      const r=await mutate('/api/reservations/'+hold.id+'/checkout',{
         method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':payment.current.key},
         body:JSON.stringify({outcome})
       })
@@ -79,7 +80,7 @@ export function useReservation(event:number) {
     if(!hold || busy) return
     setBusy(true)
     try {
-      const r = await fetch('/api/reservations/'+hold.id,{method:'DELETE'})
+      const r = await mutate('/api/reservations/'+hold.id,{method:'DELETE'})
       if(!r.ok) throw Error()
       finish('Hold released.')
     } catch {setMessage('Could not confirm release. Reload to check.')}
