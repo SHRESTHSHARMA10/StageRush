@@ -78,6 +78,16 @@ public class ReservationService {
             AND created_at>clock_timestamp()-interval '15 minutes'
             """, Integer.class, guest, event) >= 3) throw new ResponseStatusException(TOO_MANY_REQUESTS);
 
+        // Give other guests a chance after an abandoned hold. Retry keys were checked above.
+        if (db.queryForObject("""
+            SELECT EXISTS (SELECT 1 FROM reservations
+              WHERE guest_id=? AND event_id=? AND state='EXPIRED'
+                AND expires_at>clock_timestamp()-interval '30 seconds'
+                AND (section_id=? OR seat_ids && ?::bigint[]))
+            """, Boolean.class, guest, event, selection.sectionId(), selection.seatIds().toArray(Long[]::new))) {
+            throw new ResponseStatusException(TOO_MANY_REQUESTS);
+        }
+
         long total = selection.sectionId() == null
                 ? lockSeats(event, selection.seatIds()) : lockZone(event, selection);
         UUID id = UUID.randomUUID();

@@ -39,7 +39,7 @@ export function useReservation(event:number) {
         'Content-Type':'application/json','Idempotency-Key':retry.current.key
       }})
       if(r.status===409) return finish('Selection unavailable or another hold is active. Choose again or reload.')
-      if(r.status===429) return finish('Three holds in 15 minutes. Please try again later.')
+      if(r.status===429) return finish('Wait 30 seconds after expiry for the same spot. Limit of 3 holds in 15 minutes.')
       if(!r.ok) throw Error()
       const result:Hold = await r.json()
       if(result.state==='ACTIVE') {

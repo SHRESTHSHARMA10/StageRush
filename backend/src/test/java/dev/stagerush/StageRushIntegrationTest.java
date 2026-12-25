@@ -130,6 +130,9 @@ class StageRushIntegrationTest {
         assertThatThrownBy(() -> holds.cancel(UUID.randomUUID(),first.id()))
                 .isInstanceOf(ResponseStatusException.class);
         jdbc.update("UPDATE reservations SET expires_at=clock_timestamp()-interval '1 second' WHERE id=?",first.id());
+        assertThatThrownBy(() -> holds.reserve(guest,3,UUID.randomUUID(),seats))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
         var next = UUID.randomUUID();
         var second = holds.reserve(next,3,UUID.randomUUID(),seats);
         holds.expire();
@@ -145,5 +148,32 @@ class StageRushIntegrationTest {
                 new Selection(List.of(4L,5L),null,2))).isInstanceOf(ResponseStatusException.class);
         assertThat(jdbc.queryForObject("SELECT status FROM seat_inventory WHERE event_id=3 AND seat_id=5",
                 String.class)).isEqualTo("AVAILABLE");
+    }
+
+    @Test
+    void standingExpiryAndRepeatedCancellationDoNotCreateCapacity() {
+        var guest = UUID.randomUUID();
+        var zone = new Selection(List.of(),2L,6);
+        var available = "SELECT available FROM zone_inventory WHERE event_id=3 AND section_id=2";
+        int before = jdbc.queryForObject(available,Integer.class);
+        var first = holds.reserve(guest,3,UUID.randomUUID(),zone);
+        assertThat(jdbc.queryForObject(available,Integer.class)).isEqualTo(before-6);
+        assertThatThrownBy(() -> holds.reserve(guest,3,UUID.randomUUID(),zone))
+                .isInstanceOf(ResponseStatusException.class);
+        jdbc.update("UPDATE reservations SET expires_at=clock_timestamp() WHERE id=?",first.id());
+        assertThat(jdbc.queryForObject(available,Integer.class)).isEqualTo(before);
+        holds.expire();
+        assertThat(jdbc.queryForObject("SELECT state FROM reservations WHERE id=?",String.class,first.id()))
+                .isEqualTo("EXPIRED");
+        var buyer = UUID.randomUUID();
+        for (int i=0; i<3; i++) {
+            var next = holds.reserve(buyer,3,UUID.randomUUID(),zone);
+            holds.cancel(buyer,next.id());
+            holds.cancel(buyer,next.id());
+        }
+        assertThat(jdbc.queryForObject(available,Integer.class)).isEqualTo(before);
+        assertThatThrownBy(() -> holds.reserve(buyer,3,UUID.randomUUID(),zone))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
     }
 }
