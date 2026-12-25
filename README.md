@@ -1,212 +1,152 @@
-# StageRush — 3D Concert Ticket Booking Platform
+# StageRush · 3D concert ticket booking
 
-**DEMO EVENT — NOT AN OFFICIAL CONCERT OR TICKET OFFER.**
+**See the stage from your seat before you book.** StageRush lets you explore a concert arena, compare views from different sections and try a complete booking as a guest. No account or payment details are needed.
 
-The catalogue uses real artist and stadium names with fictional pairings, dates, prices and seating. There is no affiliation or endorsement. See [photography credits and licences](docs/photography.md).
+[**Open the live demo**](https://stagerush-gdj2.onrender.com/) · [Screenshots](#screenshots) · [Run it locally](#run-it-locally) · [How booking works](#how-booking-works)
 
-[Open the hosted demo](https://stagerush-gdj2.onrender.com/) · [Readiness](https://stagerush-gdj2.onrender.com/api/ready)
+> **DEMO EVENT — NOT AN OFFICIAL CONCERT OR TICKET OFFER.**
+> Artist and venue names are real. The schedules, pairings, prices and seating plans are fictional. No affiliation or endorsement is implied.
 
-Free hosting may take over a minute to wake up. The current free database
-expires January 24, 2027 unless migrated or upgraded. This portfolio demo
-uses shared fictional inventory. A simulated purchase consumes demo tickets.
+![StageRush arena overview showing four seating tiers, two standing areas and live prices](docs/arena-overview.webp)
 
-Explore a concert in a 3D arena, switch performance dates and preview seat
-or standing prices. Hold up to six tickets for five minutes as a guest.
-No registration is required. Simulate approval or decline without providing payment details. Open My bookings for booking history.
-See the [reservation design](docs/booking.md) for concurrency and fairness.
+## Try it in two minutes
 
-[Production deployment, monitoring and isolated k6 tests](docs/deployment.md)
+1. Open [Concerts](https://stagerush-gdj2.onrender.com/concerts). Search for an artist or filter by city, date or genre.
+2. Choose a performance and click **Choose seats in 3D**. Drag to rotate the arena. Scroll or pinch to zoom.
+3. Click a section such as **Lower Bowl**. Pick a numbered seat and open **Audience view**. Switch sections to compare sightlines without changing your selection. Prefer a simpler map? Choose **2D**.
+4. Return to **Seat map**. Choose up to six seats or a quantity in one standing area. Click **Hold for 5 minutes** to reserve them. Selecting a seat alone leaves it available to others.
+5. Try **Simulate decline** and retry before the timer runs out, or choose **Simulate payment** to finish. Open **My bookings** to see your demo tickets.
 
-## StageRush 3.0
+The public demo shares inventory across visitors. A simulated approval marks those tickets sold. Use **Release tickets** if you only want to explore. Your guest history belongs to this browser and relies on its session cookie.
 
-Each listed demo features 1,488 individually mapped seats in 21 blocks, plus two standing zones. Select a section, compare views from different chairs and try a simulated checkout. The 2D picker and 3D venue share live PostgreSQL inventory. Flyway V9.2 extends the seeded stadiums in place. Keep your existing data volume.
+> The free server can take over a minute to wake up. Check [service readiness](https://stagerush-gdj2.onrender.com/api/ready) if the first page takes a while.
 
-![3D arena and live ticket categories](docs/arena-overview.webp)
+## Screenshots
 
-Designed & Built by Shresth Sharma.
+These captures follow the local demo from discovery to checkout. Dates and availability can differ from the live site. Click any screenshot to see it at full size.
 
-## Explore the redesigned app locally
-
-The hosted demo can run an earlier release. Run the frontend and backend from
-the same revision for the new catalogue API and direct page links.
-
-| URL | Experience |
+| Home | Concert discovery |
 | --- | --- |
-| `/` | Featured concerts and upcoming dates |
-| `/concerts` | Search artists, titles or venues and filter by city, genre and venue-local date |
-| `/concerts/:id` | Artist profile, performance picker and live ticket categories |
-| `/events/:id/seats` | 3D venue, camera controls, seat picker and standing areas |
-| `/events/:id/checkout` | Restore the current guest's hold, check the total and simulate payment |
-| `/bookings` | Booking history and digital tickets for this browser session |
+| ![Featured artist and upcoming concerts](docs/screenshots/desktop-home.webp) | ![Concert cards with search and city, genre and date filters](docs/screenshots/desktop-list.webp) |
+| **Performance details** | **Seat selection** |
+| ![Karan Aujla demo with dates, venues and ticket categories](docs/screenshots/desktop-details.webp) | ![A numbered seat selected in Lower Bowl 305](docs/screenshots/desktop-section.webp) |
 
-React Router keeps discovery filters and selected show dates in the URL.
-The production Docker image serves these paths through Spring Boot on refresh.
-WebGL code loads on the venue page. Responsive, credited archive photographs are bundled locally. Prices and availability come from the API.
+### The view from your seat
 
-[Arena controls, model selection, licensing and rendering budgets](docs/arena.md)
+![First-person view of the stage and crowd from the lower bowl with section comparison controls](docs/screenshots/desktop-eye.webp)
 
-## Layout
+| Simulated checkout | My bookings |
+| --- | --- |
+| ![Five-minute timer, order total and simulated payment choices](docs/screenshots/desktop-checkout.webp) | ![Guest wallet with a demo ticket showing section, row and seat](docs/screenshots/desktop-wallet.webp) |
 
-- `backend/` contains one Java 21 Spring Boot application with Flyway and PostgreSQL integration tests.
-- `frontend/` contains React, TypeScript, Vite and Node tests.
-- `compose.yaml` runs PostgreSQL 17, Redis 7, Spring Boot and the Vite preview on loopback.
-- `.env.example` supplies local Compose defaults. Keep the actual `.env` private.
+<details>
+<summary><strong>View all eight mobile screenshots</strong> · Chrome touch emulation</summary>
 
-## Full Docker demo
+| Home | Discovery | Details | Arena |
+| --- | --- | --- | --- |
+| ![Mobile homepage](docs/screenshots/mobile-home.webp) | ![Mobile concert filters](docs/screenshots/mobile-list.webp) | ![Mobile date picker](docs/screenshots/mobile-details.webp) | ![Mobile arena overview](docs/screenshots/mobile-arena.webp) |
+| **Seat selection** | **Audience view** | **Checkout** | **My bookings** |
+| ![Mobile lower bowl seat selection](docs/screenshots/mobile-section.webp) | ![Mobile stage preview](docs/screenshots/mobile-eye.webp) | ![Mobile checkout timer](docs/screenshots/mobile-checkout.webp) | ![Mobile guest ticket](docs/screenshots/mobile-wallet.webp) |
 
-Start Docker Desktop. From the StageRush directory, on first setup only, run
-`cp -n .env.example .env` and set POSTGRES_PASSWORD in .env to a unique
-local value. Keep the existing password for an initialized data volume.
+</details>
+
+[Photo credits and licences](docs/photography.md) · [3D model, camera controls and rendering choices](docs/arena.md)
+
+## Run it locally
+
+The easiest setup uses **Git** and **Docker Desktop** with Docker Compose. Start Docker Desktop first. Docker runs the app and its supporting services, so you can skip installing Java, Maven and Node.js for this walkthrough.
+
+**1. Download the project.** Open a terminal and run these commands. If you already have a copy, open its StageRush folder instead.
+
+```sh
+git clone https://github.com/SHRESTHSHARMA10/StageRush.git
+cd StageRush
+```
+
+**2. Create your local settings.** Copy `.env.example` to `.env` in the project folder. Skip this step if you already have a working `.env`.
+
+| Terminal | Command |
+| --- | --- |
+| macOS or Linux | `cp -n .env.example .env` |
+| Windows PowerShell | `if (!(Test-Path .env)) { Copy-Item .env.example .env }` |
+
+Open `.env` in a text editor. Find `POSTGRES_PASSWORD=` and enter a unique local password after the equals sign. Save the file. Leave the other defaults as they are. Keep this file private.
+
+**3. Start StageRush.** Run this from the folder containing `compose.yaml`.
 
 ```sh
 docker compose up --build
 ```
 
-Open http://localhost:4173 when the frontend starts. The API is at
-http://127.0.0.1:8081/api/health. Use `docker compose ps` to inspect health.
-For background operation run `docker compose up --build -d --wait`.
-Docker uses service names internally. The frontend serves a built bundle with
-Vite preview and proxies /api to backend:8080. This setup is for local demos.
-No local Maven, Java or Node installation is necessary in this mode.
+The first build downloads dependencies and may take a few minutes. The backend creates the database tables and loads the demo events automatically. Leave this terminal running.
 
-Open Explore Concerts, choose a performance and click Try demo booking.
-Pick an available seat or a group, or select one standing zone and quantity.
-Press Hold for 5 minutes. Reload the same event in the same browser to restore
-the countdown. Open a private window to see held seats disabled. Release the
-hold or wait for expiry. The second window refreshes availability over WebSockets. Use a dedicated demo database, as seed dates are
-relative to the catalogue migration and events close at showtime.
+**4. Open [localhost:4173](http://localhost:4173).** You should see a featured artist and upcoming concerts. To check startup, run `docker compose ps` in a second terminal in the same folder. All four services should show `healthy`.
 
-## Local development
+| Service | What it does | Local address or port |
+| --- | --- | --- |
+| Frontend | Displays the website and forwards API requests | [localhost:4173](http://localhost:4173) |
+| Backend | Handles availability, reservations and checkout | [API health](http://127.0.0.1:8081/api/health) |
+| PostgreSQL | Stores seats, holds, guest sessions and tickets | `127.0.0.1:5432` |
+| Redis | Available locally for experiments. The booking flow runs without it. | `127.0.0.1:6379` |
 
-Use Java 21, Maven 3.9, Node.js 24 with npm, and Docker Desktop with Compose.
-Use the same .env setup. Start each block from the StageRush directory.
-When switching from the full stack, stop only the application containers with
-`docker compose stop frontend backend`. Both modes share the database and
-can coexist on different ports. Their guest sessions are independent.
+**Stop and restart.** Press Ctrl+C, then run `docker compose down`. PostgreSQL keeps its data in a named volume. Avoid `docker compose down -v` because it deletes that data. To start again, run `docker compose up --build`.
 
-### 1. Start infrastructure
+<details>
+<summary><strong>Having trouble starting?</strong></summary>
 
-```sh
-docker compose config -q
-docker compose up -d --wait postgres redis
-docker compose ps
-docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT 1"'
-docker compose exec -T redis redis-cli ping
-```
+- **Docker cannot connect.** Check that Docker Desktop has finished starting, then run `docker compose version`.
+- **A port is already in use.** Change the corresponding `WEB_PORT`, `API_PORT`, `POSTGRES_PORT` or `REDIS_PORT` in `.env` and restart Compose. If you change the web port, open that port in your browser.
+- **Database login fails.** PostgreSQL sets its password when the volume is first created. Restore the original local credentials if you reused an existing volume.
+- **The website opens but events are missing.** Check [the local schedule](http://localhost:4173/api/events) and run `docker compose logs --tail=60 backend`. The six demo dates are created once, 14–49 days after the catalogue migration. Past performances disappear from discovery.
+- **The arena does not load.** Choose **2D** or use the seat menu. The 3D view requires WebGL 2.
 
-Expect two healthy containers, a result of 1 and PONG. If ports 5432 or
-6379 are busy, change POSTGRES_PORT or REDIS_PORT in .env and rerun Compose.
-PostgreSQL initializes credentials only on the first start with an empty volume.
-Keep credentials out of .env.example. Redis is unauthenticated for local use only.
+</details>
 
-### 2. Start the API in a separate terminal
+## How booking works
 
-On this Mac, select the installed Homebrew JDK for this shell.
-On other systems set JAVA_HOME to your JDK 21 installation.
+A **concert** is an artist listing. An **event** is one performance at a specific venue and time. Each event has its own prices and availability. The six demo stadiums use the same illustrative design with **1,488 numbered seats in 21 blocks** and **two standing areas** each.
 
-```sh
-export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
-cd backend
-mvn -version
-mvn test
-mvn spring-boot:run -Dspring-boot.run.profiles=demo
-```
+| Part | Technology | Responsibility |
+| --- | --- | --- |
+| Website | React, TypeScript, Vite and React Router | Discovery, navigation, checkout and the guest wallet |
+| Arena | Three.js and React Three Fiber | Draws seats using database coordinates and matches clicks to seat IDs |
+| API | Java 21, Spring Boot and Spring Security | Checks guest ownership, prices and booking rules |
+| Storage | PostgreSQL and Flyway | Keeps the authoritative booking records and applies versioned database changes |
+| Live updates | PostgreSQL notifications and WebSockets | Tells open browsers when to refresh availability |
 
-Confirm Maven reports Java 21. Tests start a disposable PostgreSQL 17 container.
-The API reads ../.env from the backend working directory. Flyway migrates the
-configured PostgreSQL database. Use a dedicated local database for demo mode.
-The demo migration V9.1 adds six performances once, starting two weeks
-after it runs. It unlists the original shows and preserves existing ticket history.
-Each stadium has its own inventory based on the same illustrative arena layout. Continue using the demo profile on this database. For a clean schema
-without fixtures use a separate empty database and omit the demo flag.
-Redis is available for future milestones.
+### What if two people pick the same seat?
 
-### 3. Start the UI in another terminal
+Both visitors can preview it. When they request a hold, PostgreSQL briefly locks the seat record while the server checks availability and saves the winning reservation. The lock ends when that change is committed. **The five-minute timer belongs to the reservation.** Other visitors can immediately choose another seat.
+
+An expired hold stops blocking the seat. A successful simulated checkout marks it sold and issues a unique ticket. Each checkout request has an identifier so repeating the same request after a lost response cannot issue a second set of tickets. This is called **idempotency**.
+
+**Try it yourself locally.** Open the same event in a normal window and a private window. Hold a seat in the first window. Watch it turn reserved in the second, then release it and watch it become available again.
+
+## Explore the code and run tests
+
+| Start here | What you’ll find |
+| --- | --- |
+| [Frontend](frontend/src) | The six page layouts and the [interactive arena](frontend/src/arena) |
+| [Backend](backend/src/main/java/dev/stagerush) | The concert catalogue, reservation logic, checkout and WebSockets |
+| [Database](backend/src/main/resources/db) | Table definitions, upgrades and demo data |
+| [Local development](docs/development.md) | Run Java and React separately for debugging and hot reload |
+| [API guide](docs/api.md) | Endpoints, request examples, session cookies and error responses |
+| [Booking design](docs/booking.md) | Concurrent requests, expiry, fairness and retry handling |
+| [Deployment and load testing](docs/deployment.md) | Render configuration, monitoring and isolated k6 checks |
+
+For the test commands below, start in the repository root. The frontend needs Node.js 24 and npm. The backend needs Java 21, Maven 3.9 and a running Docker engine. Testcontainers starts a temporary PostgreSQL database for the backend tests.
 
 ```sh
-curl -fsS http://127.0.0.1:8080/api/health
 cd frontend
 npm ci
 npm test
 npm run build
-npm run dev
+cd ../backend
+mvn verify
 ```
 
-Expect `{"status":"UP"}`. Open the URL Vite prints (usually http://localhost:5173).
-Choose a demo event and click Try demo booking. Drag to rotate, scroll to zoom and click a seat or a
-standing area. A keyboard-accessible dropdown also lists individual seats.
-Switch dates to compare inventory. The venue uses WebGL 2. Vite proxies
-/api to 127.0.0.1:8080. Configure equivalent routing for production.
+The [isolated load test](docs/deployment.md#isolated-verification) sends 40 competing requests for one seat in a disposable database. Exactly one should win. Keep load tests off the public demo.
 
-## Read-only API
+---
 
-| GET | Response |
-| --- | --- |
-| /api/health | API liveness |
-| /api/ready | Database readiness |
-| /api/csrf | Session-bound token for writes |
-| /api/bookings | Current guest’s tickets grouped by reservation in the UI |
-| /api/events | Performance schedule with artist, genre, description and venue |
-| /api/concerts | Titles and artists |
-| /api/concerts/{id} | Show and dated concert events |
-| /api/venues/{id}/layout | Sections and seat coordinates |
-| /api/events/{id}/inventory | Event seat status, standing counts and prices in minor units |
-
-A concert has many events. Each event references a venue. Composite foreign
-keys keep seats and standing areas tied to the correct venue. React joins the
-layout to inventory by ID. The demo stage and platform are fixed scenery.
-JPA reads concerts. Spring JDBC projects layout and stock using read-only
-repeatable-read transactions so each response has one consistent snapshot.
-Availability refreshes on event load. WebSocket invalidations refresh inventory after committed changes.
-
-## Reservation API
-
-The same-origin frontend uses an HTTP-only guest session cookie. Keep cookies
-between requests. Fetch GET /api/csrf and send its token as X-CSRF-TOKEN
-on POST and DELETE with the same session. Browser code does this automatically.
-GET /api/events/{id}/reservation starts a guest session and
-returns the current hold or 204. POST /api/events/{id}/reservations requires
-JSON and a fresh UUID in Idempotency-Key per logical operation. Retry with
-the same key and payload. Example payload shapes are
-`{"seatIds":[1,2],"quantity":2}` or `{"sectionId":1,"quantity":2}`.
-Use actual IDs from the selected event inventory.
-DELETE /api/reservations/{uuid} releases your own hold. Other guests get 404.
-Conflicts return 409, malformed selections 400, hold limits 429 and lock
-timeouts 503. The server calculates prices and expiry.
-
-Run `node scripts/check-holds.mjs 4173` from the root against a running
-demo with available inventory (use 5173 for local development). This temporarily
-holds two seats, checks two sessions and releases the seats. Use Node 24.
-
-## Simulated checkout
-
-POST /api/reservations/{id}/checkout with a new UUID Idempotency-Key and
-`{"outcome":"APPROVE"}` or `{"outcome":"DECLINE"}`. These are the only inputs.
-A decline returns approved=false without releasing the hold. Use a new key
-to retry after decline. Replay an uncertain request with its original key.
-Expired holds return 410. Cancelled or already purchased holds return 409 for
-a new attempt. Access to another guest’s hold returns 404. Approval issues one
-unique ticket per place. Open My bookings to see show, seat, time, booking
-total and individual ticket IDs. These are demonstration tickets only.
-
-Session data persists in PostgreSQL across restarts. Sessions time out after
-seven days of inactivity. Losing the cookie loses access to that guest's
-history. There is no cross-device account recovery. Live updates carry only
-event IDs. The browser refetches inventory on notification and reconnection.
-Use the checkout smoke test in the deployment guide to verify this workflow.
-
-## Shutdown
-
-Stop both app processes with Ctrl+C, then run `docker compose down` from
-StageRush. The named pgdata volume survives container recreation. Adding
-`-v` deletes that volume and its data. Treat Redis as disposable.
-
-## Roadmap
-
-1. **Foundation (complete)** — local infrastructure, API liveness and React status page.
-2. **Concert discovery (complete)** — catalogue, database architecture, inventory APIs and an interactive 3D venue.
-3. **Booking (complete)** — temporary reservations, concurrency protection and automatic expiry.
-4. **Checkout (complete)** — simulated payments without payment details, digital tickets, booking history and real-time updates.
-5. **Release (deployed portfolio demo)** — isolated and bounded load tests, security review, performance, deployment and polish.
-
-PostgreSQL owns ticket availability. Redis is available in local Compose only.
+**Designed & Built by Shresth Sharma**

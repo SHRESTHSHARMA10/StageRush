@@ -39,6 +39,8 @@ for writes and server failures. Look for repeated 503s, listener disconnects,
 slow queries, pool saturation and deployment restarts. No external alerting
 or uptime SLA is configured.
 
+The original free StageRush database was scheduled to expire on January 24, 2027. Confirm the current date in Render before planning a migration.
+
 Free services can sleep. Free databases expire and lack managed backups.
 See [Render free tier](https://render.com/docs/free). Arrange a backup or
 migration before expiry. For a durable launch use managed backups, restoration
