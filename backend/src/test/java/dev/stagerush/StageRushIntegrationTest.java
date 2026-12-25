@@ -55,7 +55,17 @@ class StageRushIntegrationTest {
             assertThat(direct.size()).isOne();
             assertThat(direct.get(0)).isEqualTo(date);
             var stock = client.getForObject("/api/events/" + id + "/inventory", JsonNode.class);
-            assertThat(stock.get("seats").size()).isEqualTo(216);
+            var layout = client.getForObject("/api/venues/" + date.get("venue_id") + "/layout", JsonNode.class);
+            assertThat(layout.get("sections").size()).isEqualTo(23);
+            var physical = new HashSet<Long>();
+            for (var seat : layout.get("seats")) {
+                assertThat(physical.add(seat.get("id").asLong())).isTrue();
+            }
+            assertThat(physical).hasSize(1488);
+            for (var seat : stock.get("seats")) {
+                assertThat(physical.remove(seat.get("seat_id").asLong())).isTrue();
+            }
+            assertThat(physical).isEmpty();
             assertThat(stock.get("zones").size()).isEqualTo(2);
             for (var seat : stock.get("seats")) assertThat(seatIds.add(seat.get("seat_id").asLong())).isTrue();
         }
