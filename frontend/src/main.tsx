@@ -1,3 +1,5 @@
+import { Tickets } from './Tickets'
+import { useLive } from './useLive'
 import { useReservation } from './useReservation'
 import { selection, keysFor, timeLeft, type Hold } from './reservations'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -7,7 +9,7 @@ import './style.css'
 
 const Venue = lazy(()=>import('./Venue').then(module=>({default:module.Venue})))
 
-function useApi<T>(path:string) {
+function useApi<T>(path:string, revision=0) {
   const [result,set] = useState<{path:string; data?:T; error?:boolean}>()
   useEffect(()=>{
     if(!path) return
@@ -19,7 +21,7 @@ function useApi<T>(path:string) {
       if(!controller.signal.aborted) set({path,error:true})
     })
     return ()=>controller.abort()
-  },[path])
+  },[path,revision])
   return result?.path===path ? result : undefined
 }
 
@@ -42,7 +44,8 @@ function Explorer({event}:{event:Performance}) {
   const booking = useReservation(event.id)
   const {hold,busy} = booking
   const layout = useApi<Layout>('venues/'+event.venue_id+'/layout')
-  const inventory = useApi<Inventory>('events/'+event.id+'/inventory?v='+booking.revision)
+  const live = useLive(event.id)
+  const inventory = useApi<Inventory>('events/'+event.id+'/inventory',booking.revision+live.revision)
   const [draft,choose] = useState<string[]>([])
   const [quantity,setQuantity] = useState(1)
   const [hover,point] = useState('')
@@ -65,7 +68,7 @@ function Explorer({event}:{event:Performance}) {
   }
   return <article>
     <section className="map">
-      <div className="toolbar"><span>STAGE / 01</span><button onClick={()=>reset(view+1)}>Reset view ↺</button></div>
+      <div className="toolbar"><span>{live.online?'LIVE':'RECONNECTING'}</span><button onClick={()=>reset(view+1)}>Reset view ↺</button></div>
       <div className="scene">
         <Suspense fallback={<Status/>}>
           <Venue key={view} {...arena} selected={selected} pick={pick} hover={point}/>
@@ -96,6 +99,11 @@ function Explorer({event}:{event:Performance}) {
           {Array.from({length:Math.min(6,zone.available)},(_,i)=><option key={i}>{i+1}</option>)}
         </select></label>}
         {items.length>0 && <strong>{hold?.selection.quantity ?? (zone?quantity:items.length)} × tickets · {money(total)}</strong>}
+        {hold && <>
+          <p>Demo checkout · No money or payment details required.</p>
+          <button className="primary" disabled={busy} onClick={()=>booking.pay('APPROVE')}>Simulate payment</button>
+          <button disabled={busy} onClick={()=>booking.pay('DECLINE')}>Simulate decline</button>
+        </>}
         {hold ? <button disabled={busy} onClick={booking.cancel}>Release tickets</button> :
           items.length>0 && <>
             <button className="primary" disabled={busy} onClick={()=>booking.submit(selection(selected,quantity))}>Hold for 5 minutes</button>
@@ -130,13 +138,21 @@ function Tour({show}:{show:Show}) {
 }
 
 function App() {
+  const [history,open] = useState(false)
+  const [version,update] = useState(0)
+  useEffect(()=>{
+    function purchased(){open(true);update(v=>v+1);window.scrollTo(0,0)}
+    window.addEventListener('purchased',purchased)
+    return ()=>window.removeEventListener('purchased',purchased)
+  },[])
   const shows = useApi<Show[]>('concerts')
   const [id,setId] = useState(0)
   const show = shows?.data?.find(s=>s.id===id) ?? shows?.data?.[0]
   return <main>
     <header><b>Stage<i>Rush</i></b>
-      <nav>{shows?.data?.map(s=><button key={s.id} aria-pressed={s===show} onClick={()=>setId(s.id)}>{s.title}</button>)}</nav>
+      <nav>{shows?.data?.map(s=><button key={s.id} aria-pressed={s===show} onClick={()=>setId(s.id)}>{s.title}</button>)}<button aria-expanded={history} onClick={()=>open(!history)}>{history?'Close history':'My tickets'}</button></nav>
     </header>
+    {history && <Tickets version={version}/>}
     {show ? <Tour key={show.id} show={show}/> : shows?.data ? <p>No concerts. Start the demo profile.</p> : <Status error={shows?.error}/>}
   </main>
 }

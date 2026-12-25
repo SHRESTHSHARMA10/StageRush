@@ -2,7 +2,7 @@
 
 Explore a concert in a 3D arena, switch performance dates and preview seat
 or standing prices. Hold up to six tickets for five minutes as a guest.
-No checkout or registration is required. Simulated checkout is planned for M4.
+No checkout or registration is required. Simulate approval or decline without providing payment details. Open My tickets for booking history.
 See the [reservation design](docs/booking.md) for concurrency and fairness.
 
 ## Layout
@@ -112,7 +112,7 @@ keys keep seats and standing areas tied to the correct venue. React joins the
 layout to inventory by ID. The demo stage and platform are fixed scenery.
 JPA reads concerts. Spring JDBC projects layout and stock using read-only
 repeatable-read transactions so each response has one consistent snapshot.
-Availability refreshes on event load. Live changes are planned for M4.
+Availability refreshes on event load. WebSocket invalidations refresh inventory after committed changes.
 
 ## Reservation API
 
@@ -141,7 +141,7 @@ StageRush. The named pgdata volume survives container recreation. Adding
 1. **Foundation (complete)** — local infrastructure, API liveness and React status page.
 2. **Concert discovery (complete)** — catalogue, database architecture, inventory APIs and an interactive 3D venue.
 3. **Booking (complete)** — temporary reservations, concurrency protection and automatic expiry.
-4. **Checkout** — simulated payments without payment details, digital tickets, booking history and real-time updates.
+4. **Checkout (complete)** — simulated payments without payment details, digital tickets, booking history and real-time updates.
 5. **Release** — isolated and bounded load tests, security review, performance, deployment and polish.
 
 PostgreSQL owns ticket availability. Redis is running but has no booking role.

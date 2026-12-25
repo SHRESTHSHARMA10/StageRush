@@ -51,6 +51,30 @@ export function useReservation(event:number) {
     } finally {setBusy(false)}
   }
 
+  const payment = useRef({intent:'',key:''})
+  async function pay(outcome:'APPROVE'|'DECLINE') {
+    if(!hold || busy) return
+    setBusy(true)
+    const intent=hold.id+outcome
+    if(payment.current.intent!==intent) payment.current={intent,key:crypto.randomUUID()}
+    try {
+      const r=await fetch('/api/reservations/'+hold.id+'/checkout',{
+        method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':payment.current.key},
+        body:JSON.stringify({outcome})
+      })
+      if(r.status===410) return finish('Hold expired. Choose again.')
+      if([404,409].includes(r.status)) return finish('Hold unavailable. Check My tickets before trying again.')
+      if(!r.ok) throw Error()
+      if(!(await r.json()).approved) {
+        payment.current={intent:'',key:''}
+        return setMessage('Simulated decline. Retry before the timer ends.')
+      }
+      finish('Payment simulated. Your tickets are in My tickets.')
+      window.dispatchEvent(new Event('purchased'))
+    } catch {setMessage('Result uncertain. Retry the same action or check My tickets.')}
+    finally {setBusy(false)}
+  }
+
   async function cancel() {
     if(!hold || busy) return
     setBusy(true)
@@ -61,5 +85,5 @@ export function useReservation(event:number) {
     } catch {setMessage('Could not confirm release. Reload to check.')}
     finally {setBusy(false)}
   }
-  return {hold,busy,message,revision,submit,cancel,finish}
+  return {hold,busy,message,revision,submit,cancel,finish,pay}
 }

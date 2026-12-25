@@ -32,3 +32,5 @@ button.primary,button.primary:hover {background:#ccfc53;color:#101114;font-weigh
 button:disabled {cursor:default}
 button.primary:disabled {opacity:.6}
 .summary p {line-height:1.5}
+.tickets section {border:1px solid #494857;border-radius:16px;padding:20px;margin-bottom:16px;overflow-wrap:anywhere}
+.tickets code {color:#ccfc53}
