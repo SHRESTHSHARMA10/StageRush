@@ -1,3 +1,5 @@
+import { useReservation } from './useReservation'
+import { selection, keysFor, timeLeft, type Hold } from './reservations'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { mapVenue, type Inventory, type Layout, type Performance, type Show } from './model'
@@ -25,20 +27,41 @@ function Status({error}:{error?:boolean}) {
   return <p role="status">{error?'Could not load the catalogue. Check the API and reload.':'Loading…'}</p>
 }
 
+function Countdown({hold,end}:{hold:Hold;end:()=>void}) {
+  const [deadline] = useState(()=>Date.now()+Date.parse(hold.expiresAt)-Date.parse(hold.serverTime))
+  const [now,tick] = useState(Date.now)
+  useEffect(()=>{
+    const timer = setInterval(()=>tick(Date.now()),500)
+    return ()=>clearInterval(timer)
+  },[])
+  useEffect(()=>{if(now>=deadline) end()},[now,deadline,end])
+  return <h2>Held · {timeLeft((deadline-now)/1000)}</h2>
+}
+
 function Explorer({event}:{event:Performance}) {
+  const booking = useReservation(event.id)
+  const {hold,busy} = booking
   const layout = useApi<Layout>('venues/'+event.venue_id+'/layout')
-  const inventory = useApi<Inventory>('events/'+event.id+'/inventory')
-  const [selected,choose] = useState('')
+  const inventory = useApi<Inventory>('events/'+event.id+'/inventory?v='+booking.revision)
+  const [draft,choose] = useState<string[]>([])
+  const [quantity,setQuantity] = useState(1)
   const [hover,point] = useState('')
   const [view,reset] = useState(0)
+  useEffect(()=>{choose([]);setQuantity(1)},[booking.revision])
   if(!layout?.data || !inventory?.data) return <Status error={layout?.error||inventory?.error}/>
   const arena = mapVenue(layout.data,inventory.data)
   const options = [...arena.zones,...arena.seats]
-  const current = options.find(o=>o.key===selected)
+  const selected = hold ? keysFor(hold.selection) : draft
+  const items = options.filter(o=>selected.includes(o.key))
+  const zone = selected[0]?.startsWith('z') ? items[0] : undefined
   const preview = options.find(o=>o.key===hover)
   const money = (minor:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:event.currency}).format(minor/100)
+  const total = hold?.totalMinor ?? items.reduce((sum,o)=>sum+o.price,0)*(zone?quantity:1)
   function pick(key:string) {
-    if(options.find(o=>o.key===key)?.available) choose(key)
+    if(busy || hold || !options.find(o=>o.key===key)?.available) return
+    if(selected.includes(key)) choose(selected.filter(k=>k!==key))
+    else if(key.startsWith('z') || zone) {choose([key]);setQuantity(1)}
+    else if(selected.length<6) choose([...selected,key])
   }
   return <article>
     <section className="map">
@@ -52,25 +75,33 @@ function Explorer({event}:{event:Performance}) {
     </section>
     <aside>
       <small>STANDING</small>
-      {arena.zones.map(z=><button key={z.key} className="zone" disabled={!z.available}
-        aria-pressed={selected===z.key} onClick={()=>pick(z.key)}>
+      {arena.zones.map(z=><button key={z.key} className="zone" disabled={busy||!!hold||!z.available}
+        aria-pressed={selected.includes(z.key)} onClick={()=>pick(z.key)}>
         <span>{z.label}<em>{z.available} available</em></span>{money(z.price)}
       </button>)}
-      <label>RESERVED SEATING
-        <select value={selected.startsWith('s')?selected:''} onChange={e=>choose(e.target.value)}>
-          <option value="">Choose a seat</option>
+      <label>NUMBERED SEATS
+        <select value="" disabled={busy||!!hold} onChange={e=>pick(e.target.value)}>
+          <option value="">Add or remove a seat</option>
           {arena.seats.map(s=><option key={s.key} value={s.key} disabled={!s.available}>
-            {s.label} · {s.available?money(s.price):'Unavailable'}
+            {selected.includes(s.key)?'✓ ':''}{s.label} · {s.available?money(s.price):'Unavailable'}
           </option>)}
         </select>
       </label>
-      <p className="legend">🟣 Available　⚫ Sold　🟢 Selected</p>
-      <div className="summary" aria-live="polite">
-        <small>YOUR PREVIEW</small>
-        <h2>{current ? current.label : 'Pick a spot'}</h2>
-        {current && <strong>{money(current.price)} / ticket</strong>}
-        <p>Exploring only. No tickets are held.</p>
-        {current && <button onClick={()=>choose('')}>Clear selection</button>}
+      <p className="legend">🟣 Available　⚫ Taken　🟢 Selected</p>
+      <div className="summary">
+        <small>{hold?'YOUR RESERVATION':'UP TO SIX TICKETS'}</small>
+        {hold && <Countdown key={hold.id} hold={hold} end={()=>booking.finish('Hold expired. Choose again.')}/>}
+        <p>{items.map(o=>o.label).join(', ') || 'Choose seats or one standing area.'}</p>
+        {zone && !hold && <label>Tickets<select value={quantity} onChange={e=>setQuantity(Number(e.target.value))}>
+          {Array.from({length:Math.min(6,zone.available)},(_,i)=><option key={i}>{i+1}</option>)}
+        </select></label>}
+        {items.length>0 && <strong>{hold?.selection.quantity ?? (zone?quantity:items.length)} × tickets · {money(total)}</strong>}
+        {hold ? <button disabled={busy} onClick={booking.cancel}>Release tickets</button> :
+          items.length>0 && <>
+            <button className="primary" disabled={busy} onClick={()=>booking.submit(selection(selected,quantity))}>Hold for 5 minutes</button>
+            <button disabled={busy} onClick={()=>choose([])}>Clear selection</button>
+          </>}
+        <p role="status">{booking.message}</p>
       </div>
     </aside>
   </article>

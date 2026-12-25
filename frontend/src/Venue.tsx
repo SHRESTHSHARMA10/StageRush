@@ -4,7 +4,7 @@ import { Color, InstancedMesh, Object3D } from 'three'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Arena } from './model'
 
-type Props = Arena & {selected:string; pick:(key:string)=>void; hover:(key:string)=>void}
+type Props = Arena & {selected:string[]; pick:(key:string)=>void; hover:(key:string)=>void}
 
 function Camera() {
   const {camera,gl,invalidate} = useThree()
@@ -29,7 +29,7 @@ function Seats({seats, selected, pick, hover}:Props) {
       seat.rotation.y=s.yaw
       seat.updateMatrix()
       mesh.current.setMatrixAt(i,seat.matrix)
-      mesh.current.setColorAt(i,new Color(!s.available?'#404152':selected===s.key?'#d0ff51':'#a498ff'))
+      mesh.current.setColorAt(i,new Color(selected.includes(s.key)?'#d0ff51':!s.available?'#404152':'#a498ff'))
     })
     mesh.current.instanceMatrix.needsUpdate=true
     if(mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate=true
@@ -59,7 +59,7 @@ export function Venue(props:Props) {
       onClick={e=>{if(e.delta<5)props.pick(z.key)}}
       onPointerOver={()=>props.hover(z.key)} onPointerOut={()=>props.hover('')}>
       <boxGeometry args={[z.width,0.15,z.depth-0.25]}/>
-      <meshStandardMaterial color={!z.available?'#404152':props.selected===z.key?'#d0ff51':z.z<0?'#fa8971':'#47cebb'}/>
+      <meshStandardMaterial color={props.selected.includes(z.key)?'#d0ff51':!z.available?'#404152':z.z<0?'#fa8971':'#47cebb'}/>
     </mesh>)}
     <Seats {...props}/>
   </Canvas>

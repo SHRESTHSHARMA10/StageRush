@@ -1,0 +1,65 @@
+import {useState,useEffect,useRef} from 'react'
+import type {Hold,Selection} from './reservations'
+
+export function useReservation(event:number) {
+  const path = '/api/events/'+event+'/reservation'
+  const [hold,setHold] = useState<Hold>()
+  const [busy,setBusy] = useState(true)
+  const [message,setMessage] = useState('')
+  const [revision,refresh] = useState(0)
+  const retry = useRef({body:'',key:''})
+
+  useEffect(()=>{
+    const controller = new AbortController()
+    fetch(path,{signal:controller.signal,cache:'no-store'}).then(async r=>{
+      if(!r.ok) throw Error()
+      if(r.status!==204) setHold(await r.json())
+      setBusy(false)
+    }).catch(()=>{
+      if(!controller.signal.aborted) setMessage('Could not check your hold. Reload to retry.')
+    })
+    return ()=>controller.abort()
+  },[path])
+
+  function finish(note:string) {
+    setHold(undefined)
+    setMessage(note)
+    refresh(n=>n+1)
+    retry.current={body:'',key:''}
+  }
+
+  async function submit(selection:Selection) {
+    if(busy || hold) return
+    setBusy(true)
+    setMessage('')
+    const body = JSON.stringify(selection)
+    if(retry.current.body!==body) retry.current={body,key:crypto.randomUUID()}
+    try {
+      const r = await fetch(path+'s',{method:'POST',body,headers:{
+        'Content-Type':'application/json','Idempotency-Key':retry.current.key
+      }})
+      if(r.status===409) return finish('Selection unavailable or another hold is active. Choose again or reload.')
+      if(r.status===429) return finish('Three holds in 15 minutes. Please try again later.')
+      if(!r.ok) throw Error()
+      const result:Hold = await r.json()
+      if(result.state==='ACTIVE') {
+        setHold(result)
+        refresh(n=>n+1)
+      } else finish('This hold has ended.')
+    } catch {
+      setMessage('Could not confirm. Retry the same selection or reload to check.')
+    } finally {setBusy(false)}
+  }
+
+  async function cancel() {
+    if(!hold || busy) return
+    setBusy(true)
+    try {
+      const r = await fetch('/api/reservations/'+hold.id,{method:'DELETE'})
+      if(!r.ok) throw Error()
+      finish('Hold released.')
+    } catch {setMessage('Could not confirm release. Reload to check.')}
+    finally {setBusy(false)}
+  }
+  return {hold,busy,message,revision,submit,cancel,finish}
+}

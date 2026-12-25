@@ -27,3 +27,8 @@ select {display:block;width:100%;margin-top:10px;border-radius:10px}
 .summary {margin-top:24px;padding-top:20px;border-top:1px solid #393744}
 h2 {margin:12px 0}
 @media(max-width:780px){article{grid-template-columns:1fr}.scene{min-height:430px}.intro label{width:100%}}
+.summary button,.summary strong {display:block;width:100%;margin-top:14px}
+button.primary,button.primary:hover {background:#ccfc53;color:#101114;font-weight:bold}
+button:disabled {cursor:default}
+button.primary:disabled {opacity:.6}
+.summary p {line-height:1.5}
