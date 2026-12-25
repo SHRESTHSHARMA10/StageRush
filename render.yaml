@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: stagerush
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/ready
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod,demo
+      - key: DB_HOST
+        fromDatabase:
+          name: stagerush-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: stagerush-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: stagerush-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: stagerush-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: stagerush-db
+          property: password
+databases:
+  - name: stagerush-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    ipAllowList: []

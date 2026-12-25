@@ -1,0 +1,41 @@
+name: stagerush-load
+services:
+  load-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: isolated
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "isolated"]
+      interval: 2s
+      retries: 30
+  load-api:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,demo
+      DB_HOST: load-db
+      POSTGRES_DB: isolated
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ""
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+      SERVER_SERVLET_SESSION_COOKIE_NAME: LOADTEST
+    depends_on:
+      load-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/ready"]
+      interval: 2s
+      retries: 30
+  k6:
+    image: grafana/k6:1.4.2
+    depends_on:
+      load-api:
+        condition: service_healthy
+    volumes:
+      - ./scripts/load.js:/test.js:ro
+    command: ["run", "--no-usage-report", "/test.js"]
+networks:
+  default:
+    internal: true
