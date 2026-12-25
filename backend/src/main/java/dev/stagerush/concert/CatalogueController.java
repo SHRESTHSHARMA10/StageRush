@@ -18,18 +18,20 @@ class CatalogueController {
     }
 
     @GetMapping("/events")
-    List<Map<String,Object>> schedule() {
-        return queries.schedule();
+    List<Map<String,Object>> schedule(
+            @RequestParam(required = false) Long eventId,
+            @SessionAttribute(name = "guest", required = false) java.util.UUID guest) {
+        return queries.schedule(eventId, guest);
     }
 
     @GetMapping("/concerts")
     List<Concert> concerts() {
-        return concerts.findAllByOrderByTitleAsc();
+        return concerts.findByListedTrueOrderByTitleAsc();
     }
 
     @GetMapping("/concerts/{id}")
     Map<String,Object> concert(@PathVariable long id) {
-        var concert = concerts.findById(id)
+        var concert = concerts.findByIdAndListedTrue(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         return Map.of("concert", concert, "events", queries.events(id));
     }

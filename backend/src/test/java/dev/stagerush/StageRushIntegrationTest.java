@@ -42,14 +42,37 @@ class StageRushIntegrationTest {
     @Test
     void catalogueConnectsOneShowToIndependentPerformances(@Autowired TestRestTemplate client) {
         var dates = client.getForObject("/api/events", JsonNode.class);
-        assertThat(dates.size()).isEqualTo(3);
-        assertThat(dates.at("/0/genre").asText()).isEqualTo("Pop");
-        assertThat(dates.at("/2/artist").asText()).isEqualTo("North Atlas");
-        assertThat(dates.at("/0/concert_id")).isEqualTo(dates.at("/1/concert_id"));
+        assertThat(dates.size()).isEqualTo(6);
+        var stadiums = new java.util.HashSet<String>();
+        var seatIds = new java.util.HashSet<Long>();
+        for (var date : dates) {
+            assertThat(date.get("demo").asBoolean()).isTrue();
+            assertThat(date.get("description").asText()).startsWith(
+                "DEMO EVENT — NOT AN OFFICIAL CONCERT OR TICKET OFFER.");
+            stadiums.add(date.get("name").asText() + ", " + date.get("city").asText());
+            var id = date.get("id").asLong();
+            var direct = client.getForObject("/api/events?eventId=" + id, JsonNode.class);
+            assertThat(direct.size()).isOne();
+            assertThat(direct.get(0)).isEqualTo(date);
+            var stock = client.getForObject("/api/events/" + id + "/inventory", JsonNode.class);
+            assertThat(stock.get("seats").size()).isEqualTo(216);
+            assertThat(stock.get("zones").size()).isEqualTo(2);
+            for (var seat : stock.get("seats")) assertThat(seatIds.add(seat.get("seat_id").asLong())).isTrue();
+        }
+        assertThat(stadiums).containsExactlyInAnyOrder("Eden Gardens, Kolkata", "DY Patil Stadium, Navi Mumbai",
+            "Jawaharlal Nehru Stadium, Delhi", "Narendra Modi Stadium, Ahmedabad",
+            "HPCA Stadium, Dharamshala", "Wankhede Stadium, Mumbai");
         var catalogue = client.getForObject("/api/concerts", JsonNode.class);
-        assertThat(catalogue.size()).isEqualTo(2);
-        var events = client.getForObject("/api/concerts/1", JsonNode.class).get("events");
-        assertThat(events.size()).isEqualTo(2);
+        assertThat(catalogue.size()).isEqualTo(3);
+        assertThat(catalogue.findValuesAsText("artist")).containsExactlyInAnyOrder(
+            "Arijit Singh", "Karan Aujla", "Diljit Dosanjh");
+        for (var concert : catalogue) {
+            var events = client.getForObject("/api/concerts/" + concert.get("id"), JsonNode.class).get("events");
+            assertThat(events.size()).isEqualTo(2);
+            assertThat(events.at("/0/venue_id")).isNotEqualTo(events.at("/1/venue_id"));
+        }
+        // Previous demo IDs remain valid for historical bookings, outside discovery.
+        assertThat(client.getForObject("/api/events?eventId=1", JsonNode.class).size()).isZero();
         var layout = client.getForObject("/api/venues/1/layout", JsonNode.class);
         assertThat(layout.get("seats").size()).isEqualTo(216);
         assertThat(layout.at("/sections/0/width").asInt()).isEqualTo(12);

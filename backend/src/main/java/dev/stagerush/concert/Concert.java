@@ -10,6 +10,10 @@ public class Concert {
     @Id private Long id;
     private String title;
     private String artist;
+    private boolean listed;
+    private boolean demo;
+
+    public boolean isDemo() { return demo; }
 
     protected Concert() {}
 

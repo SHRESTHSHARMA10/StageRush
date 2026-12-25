@@ -5,6 +5,6 @@ import java.util.List;
 import java.util.Optional;
 
 interface ConcertRepository extends Repository<Concert, Long> {
-    List<Concert> findAllByOrderByTitleAsc();
-    Optional<Concert> findById(long id);
+    List<Concert> findByListedTrueOrderByTitleAsc();
+    Optional<Concert> findByIdAndListedTrue(long id);
 }

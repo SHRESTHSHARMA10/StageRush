@@ -19,14 +19,19 @@ class VenueQueries {
     }
 
     // One ordered projection keeps discovery independent of the number of tours.
-    List<Map<String,Object>> schedule() {
+    List<Map<String,Object>> schedule(Long eventId, java.util.UUID guest) {
         return sql.sql("""
             SELECT e.id, e.concert_id, e.venue_id, e.starts_at, e.currency,
-                   v.name, v.city, v.timezone, c.title, c.artist, c.genre, c.description
+                   v.name, v.city, v.timezone, c.title, c.artist, c.genre, c.description, c.demo
             FROM concert_events e JOIN venues v ON e.venue_id=v.id
             JOIN concerts c ON e.concert_id=c.id
+            WHERE (:eventId::bigint IS NULL OR e.id=:eventId)
+              AND (c.listed OR (e.id=:eventId AND EXISTS (
+                  SELECT 1 FROM reservations r WHERE r.event_id=e.id AND r.guest_id=:guest
+                  AND r.state='ACTIVE' AND r.expires_at>statement_timestamp()
+              )))
             ORDER BY e.starts_at,e.id
-            """).query().listOfRows();
+            """).param("eventId",eventId).param("guest",guest).query().listOfRows();
     }
 
     List<Map<String,Object>> events(long id) {

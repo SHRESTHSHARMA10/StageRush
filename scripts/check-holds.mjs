@@ -5,7 +5,10 @@ import {randomUUID} from 'node:crypto'
 const port = process.argv[2] || '4173'
 assert.match(port,/^\d+$/)
 const base = 'http://localhost:'+port+'/api'
-const event = '/events/1'
+const schedule = await (await fetch(base+'/events')).json()
+const show = schedule.find(e=>e.demo && Date.parse(e.starts_at)>Date.now())
+assert.ok(show, 'A future demo event is required')
+const event = '/events/'+show.id
 const current = event+'/reservation'
 
 function guest() {
