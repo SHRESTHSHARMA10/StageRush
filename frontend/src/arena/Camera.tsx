@@ -1,19 +1,26 @@
 import { useThree } from '@react-three/fiber'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { MathUtils, PerspectiveCamera } from 'three'
-import { useLayoutEffect } from 'react'
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import { useLayoutEffect, useRef } from 'react'
 import type { CameraRef } from '../Venue'
-import type { audiencePosition } from './view'
+import { framing, type Block, type audiencePosition } from './view'
 
 export function Camera({
   control,
   eye,
+  block,
 }: {
   control: CameraRef
+  block?: Block
   eye?: ReturnType<typeof audiencePosition>
 }) {
   const { camera, gl, invalidate, size } = useThree()
   const { x, y, z } = eye ?? {}
+  const previous = useRef<Vector3 | null>(null)
+  const pose = framing(block, size.width / size.height)
+  const [tx, ty, tz] = pose.target
+  const [ox, oy, oz] = pose.offset
+  const distance = pose.distance
   useLayoutEffect(() => {
     const lens = camera as PerspectiveCamera
     const canvas = gl.domElement
@@ -23,6 +30,7 @@ export function Camera({
       invalidate()
     }
     if (x !== undefined && y !== undefined && z !== undefined) {
+      previous.current = null
       let yaw = 0,
         pitch = 0
       const look = () => {
@@ -31,8 +39,8 @@ export function Camera({
       }
       const reset = () => {
         lens.position.set(x, y, z)
-        yaw = Math.atan2(x, z + 10)
-        pitch = Math.atan2(4.6 - y, Math.hypot(x, z + 10))
+        yaw = Math.atan2(x, z + 13)
+        pitch = Math.atan2(6.3 - y, Math.hypot(x, z + 13))
         zoom(size.width < size.height ? 85 : 70)
         look()
       }
@@ -76,23 +84,44 @@ export function Camera({
         control.current = null
       }
     }
-    zoom(56)
+    zoom(44)
     const orbit = new OrbitControls(lens, canvas)
-    orbit.minDistance = 8
-    orbit.maxDistance = 86
-    orbit.maxPolarAngle = 0.83
-    orbit.enablePan = true
+    const target = new Vector3(tx, ty, tz)
+    const destination = new Vector3(ox, oy, oz).normalize().multiplyScalar(distance).add(target)
+    const from = lens.position.clone()
+    const start = previous.current
+    previous.current = orbit.target
+    orbit.minDistance = 4
+    orbit.maxDistance = Math.max(185, distance * 1.3)
+    orbit.maxPolarAngle = 1.04
     orbit.screenSpacePanning = false
-    orbit.maxTargetRadius = 11
-    orbit.cursor.set(0, 1.8, 0)
+    orbit.maxTargetRadius = 42
+    orbit.cursor.set(0, 5, 0)
+    let animation = 0
+    const stop = () => cancelAnimationFrame(animation)
     const reset = () => {
-      lens.position.set(0, 25, 23).multiplyScalar(Math.max(1, (1.08 * size.height) / size.width))
-      orbit.target.set(0, 1.8, 0)
+      stop()
+      lens.position.copy(destination)
+      orbit.target.copy(target)
       orbit.update()
       invalidate()
     }
-    reset()
+    if (start && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const begin = performance.now()
+      const arc = Math.min(18, from.distanceTo(destination) * 0.18)
+      const fly = (now: number) => {
+        const progress = MathUtils.smoothstep(now - begin, 0, 720)
+        lens.position.lerpVectors(from, destination, progress)
+        lens.position.y += arc * Math.sin(progress * Math.PI)
+        orbit.target.lerpVectors(start, target, progress)
+        orbit.update()
+        invalidate()
+        if (progress < 1) animation = requestAnimationFrame(fly)
+      }
+      animation = requestAnimationFrame(fly)
+    } else reset()
     control.current = (action) => {
+      stop()
       if (action === 'reset') return reset()
       lens.position
         .sub(orbit.target)
@@ -100,14 +129,33 @@ export function Camera({
         .add(orbit.target)
       orbit.update()
     }
+    orbit.addEventListener('start', stop)
     orbit.addEventListener('change', invalidateOnChange)
     function invalidateOnChange() {
       invalidate()
     }
     return () => {
+      stop()
       control.current = null
       orbit.dispose()
     }
-  }, [camera, gl, invalidate, control, size.width, size.height, x, y, z])
+  }, [
+    camera,
+    gl,
+    invalidate,
+    control,
+    size.width,
+    size.height,
+    x,
+    y,
+    z,
+    tx,
+    ty,
+    tz,
+    ox,
+    oy,
+    oz,
+    distance,
+  ])
   return null
 }

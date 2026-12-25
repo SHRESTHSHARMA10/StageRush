@@ -1,0 +1,478 @@
+.venuePage.wrap {
+  width: min(94%, 1550px);
+}
+.venuePage .back {
+  margin: 18px 0 8px;
+}
+.venueHead h1 {
+  font-size: clamp(28px, 2.6vw, 42px);
+}
+.venueHead .meta {
+  font-size: 14px;
+}
+.sampleLayout {
+  margin: 7px 0 18px;
+  font-size: 13px;
+}
+.arena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 345px;
+  gap: 20px;
+  align-items: start;
+}
+.map {
+  position: relative;
+  isolation: isolate;
+  height: clamp(545px, 69vh, 810px);
+  background: #0b0c14;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.map.enlarged {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  height: 100dvh;
+  border-radius: 0;
+}
+body:has(.enlarged) {
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.scene canvas,
+.plan g {
+  cursor: pointer;
+}
+.scene canvas:active {
+  cursor: grabbing;
+}
+.toolbar,
+.camera,
+.mapFoot,
+.tool,
+.backMap,
+.lens,
+.lens button,
+.pin,
+.tier,
+.legend,
+.legend span,
+.compare,
+.chosen,
+.chosen button,
+.blockSwitch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.toolbar,
+.mapFoot,
+.lens {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.toolbar {
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  justify-content: space-between;
+}
+.map button,
+.map select {
+  pointer-events: auto;
+}
+.tool,
+.map .backMap,
+.toolbar > span,
+.lens,
+.compare,
+.hint,
+.pin {
+  font-size: 13px;
+  font-weight: 650;
+  border: 1px solid #ffffff2b;
+  background: #101118ee;
+  color: white;
+  border-radius: 10px;
+}
+.tool,
+.map .backMap,
+.toolbar > span {
+  min-height: 37px;
+  padding: 0 12px;
+}
+.tool:hover,
+.backMap:hover,
+.lens button:hover,
+.compare button:hover {
+  color: var(--accent);
+}
+.tool[aria-pressed='true'] {
+  color: #161719;
+  background: var(--accent);
+}
+.lens {
+  right: 16px;
+  bottom: 58px;
+  flex-direction: column;
+  gap: 0;
+}
+.lens button {
+  width: 39px;
+  height: 39px;
+  justify-content: center;
+}
+.lens svg,
+.compare svg {
+  width: 18px;
+}
+.lens button + button {
+  border-top: 1px solid #ffffff20;
+}
+.mapFoot {
+  bottom: 15px;
+  left: 0;
+  width: 100%;
+  flex-direction: column;
+}
+.hint {
+  font-size: 12px;
+  padding: 8px 14px;
+  color: #e2e2ea;
+}
+.compare {
+  padding: 5px;
+  pointer-events: auto;
+}
+.compare select {
+  height: 34px;
+  padding: 0 9px;
+  font-size: 13px;
+}
+.compare button {
+  width: 30px;
+  height: 34px;
+}
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  box-shadow: 0 3px 8px #0006;
+  transition: background 0.2s;
+}
+.pin[hidden] {
+  display: none;
+}
+.pin:hover {
+  background: white;
+  color: black;
+}
+.picker.panel {
+  padding: 22px;
+}
+.picker .row h2 {
+  font-size: 22px;
+}
+.picker .row {
+  margin-bottom: 14px;
+}
+.picker .row .muted,
+.picker .row strong,
+.sectionInfo {
+  font-size: 13px;
+  color: var(--muted);
+}
+.tier {
+  width: 100%;
+  text-align: left;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  gap: 11px;
+}
+.tier:hover,
+.tier:hover svg {
+  color: var(--accent);
+}
+.tier i {
+  width: 11px;
+  height: 11px;
+}
+.tier span {
+  font-size: 15px;
+  font-weight: 650;
+}
+.tier em {
+  display: block;
+  color: var(--muted);
+  font:
+    500 12px 'DM Sans Variable',
+    sans-serif;
+  margin-top: 3px;
+}
+.tier b {
+  margin-left: auto;
+  font-size: 14px;
+}
+.tier svg {
+  color: var(--muted);
+}
+.picker .backMap {
+  font-size: 14px;
+  color: var(--accent);
+  margin-top: 20px;
+}
+.picker .backMap:after {
+  content: ' · All sections';
+  color: var(--muted);
+}
+.blockSwitch {
+  margin: 19px 0;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.blockSwitch button {
+  flex: 1;
+  border: 1px solid #42444c;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 9px 6px;
+}
+.blockSwitch button[aria-pressed='true'],
+.blockSwitch button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.picker label {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.picker select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  color: white;
+  font-size: 14px;
+}
+.legend {
+  margin-top: 16px;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.legend span {
+  font-size: 12px;
+  text-transform: capitalize;
+  gap: 4px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+}
+.summary {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 17px;
+}
+.summary small {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-weight: 750;
+  color: var(--muted);
+}
+.summary h2 {
+  font-size: 32px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+}
+.summary strong {
+  display: block;
+  margin-top: 14px;
+}
+.chosen {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.chosen button {
+  font-size: 13px;
+  background: #292b32;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.chosen button:disabled {
+  opacity: 1;
+}
+.chosen button:hover:not(:disabled) {
+  color: var(--accent);
+}
+.plan {
+  position: absolute;
+  inset: 60px 0;
+  width: 100%;
+  height: calc(100% - 120px);
+  touch-action: auto;
+}
+.gridPlan,
+.zonePlan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  overflow: auto;
+}
+.gridPlan {
+  align-items: stretch;
+  padding: 10px 15px;
+  touch-action: pan-x pan-y;
+}
+.gridPlan small {
+  text-align: center;
+  color: var(--muted);
+}
+.seatRow {
+  display: flex;
+  gap: 5px;
+  width: max-content;
+  margin: auto;
+  align-items: center;
+}
+.seatRow button {
+  width: 32px;
+  height: 35px;
+  color: #13141c;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px 6px 11px 11px;
+}
+.seatRow b {
+  width: 18px;
+}
+.seatRow button:disabled {
+  color: white;
+}
+@media (max-width: 1120px) {
+  .arena {
+    grid-template-columns: minmax(0, 1fr) 315px;
+    gap: 14px;
+  }
+  .picker.panel {
+    padding: 17px;
+  }
+  .venueHead .meta {
+    font-size: 13px;
+    gap: 12px;
+  }
+}
+@media (max-width: 930px) {
+  .venueHead {
+    flex-direction: column;
+    align-items: start;
+    gap: 12px;
+  }
+  .venueHead .meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .arena {
+    grid-template-columns: 1fr;
+  }
+  .map {
+    height: clamp(420px, 65vw, 580px);
+  }
+  .picker.panel {
+    padding: 22px;
+  }
+  .tier {
+    padding: 12px 0;
+  }
+  .sampleLayout {
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 620px) {
+  .map {
+    height: clamp(360px, 100vw, 465px);
+  }
+  .toolbar {
+    top: 9px;
+    left: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+  .tool,
+  .map .backMap,
+  .toolbar > span {
+    min-height: 34px;
+    font-size: 12px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .camera {
+    gap: 4px;
+  }
+  .hint {
+    font-size: 11px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .mapFoot {
+    bottom: 10px;
+  }
+  .lens {
+    right: 7px;
+    bottom: 46px;
+  }
+  .lens button {
+    width: 32px;
+    height: 34px;
+  }
+  .pin {
+    font-size: 10px;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .pin i {
+    width: 6px;
+    height: 6px;
+  }
+  .picker.panel {
+    padding: 17px;
+  }
+  .picker .row h2 {
+    font-size: 20px;
+  }
+  .venueHead .meta {
+    gap: 7px 15px;
+  }
+  .venuePage .back {
+    margin-top: 14px;
+  }
+  .compare {
+    gap: 3px;
+  }
+}
+@media (max-width: 370px) {
+  .tool svg:not(:only-child),
+  .map .backMap svg {
+    display: none;
+  }
+  .tool,
+  .map .backMap {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 930px) {
+  .venuePage .venueHead {
+    align-items: flex-start;
+  }
+}

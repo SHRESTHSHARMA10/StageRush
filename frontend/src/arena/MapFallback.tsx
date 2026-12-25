@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import type { Arena } from '../model'
+import { shade, type Block } from './view'
 
 export class SceneBoundary extends Component<
   { children: ReactNode; onFailure: () => void },
@@ -17,41 +17,112 @@ export class SceneBoundary extends Component<
   }
 }
 export function MapFallback({
-  arena,
+  blocks,
+  focus,
+  active,
   selected,
   pick,
+  disabled,
 }: {
-  arena: Arena
+  blocks: Block[]
+  focus: (block: Block) => void
+  active?: Block
   selected: string[]
+  disabled: boolean
   pick: (key: string) => void
 }) {
-  const fill = (o: { key: string; available: number }) =>
-    selected.includes(o.key) ? '#d0ff51' : o.available ? '#58ebda' : '#595869'
+  if (active?.zone)
+    return (
+      <div className="plan zonePlan">
+        <span>Standing area</span>
+        <h2>{active.tier}</h2>
+        <button
+          className="btn"
+          disabled={disabled || !active.available}
+          onClick={() => pick(active.anchor.key)}
+        >
+          {selected.includes(active.anchor.key) ? 'Remove area' : 'Choose area'}
+        </button>
+      </div>
+    )
+  if (active) {
+    const rows = [...new Set(active.seats.map((s) => s.row_label))].reverse()
+    return (
+      <div className="plan gridPlan" aria-label="2D seat map" role="group">
+        {rows.map((r) => (
+          <div key={r} className="seatRow">
+            <b>{r}</b>
+            {active.seats
+              .filter((s) => s.row_label === r)
+              .map((s) => (
+                <button
+                  key={s.key}
+                  aria-label={s.label + ' ' + s.status}
+                  title={s.label + ' ' + s.status}
+                  aria-pressed={selected.includes(s.key)}
+                  disabled={disabled || (!s.available && !selected.includes(s.key))}
+                  style={{ background: shade(s, selected) }}
+                  onClick={() => pick(s.key)}
+                >
+                  {s.seat_number}
+                </button>
+              ))}
+          </div>
+        ))}
+        <small>Facing stage ↓</small>
+      </div>
+    )
+  }
   return (
-    <svg className="plan" viewBox="-13 -14 26 28" aria-label="2D seat map">
-      <text y="-9" fill="white" textAnchor="middle" fontSize="1">
+    <svg className="plan" viewBox="-38 -22 76 60" aria-label="2D arena overview">
+      <text y="-13" fill="white" textAnchor="middle" fontSize="2">
         STAGE
       </text>
-      {arena.zones.map((z) => (
-        <g key={z.key} onClick={() => pick(z.key)}>
-          <rect
-            x={z.x - z.width / 2}
-            y={z.z - z.depth / 2}
-            width={z.width}
-            height={z.depth - 0.2}
-            rx=".4"
-            fill={fill(z)}
-          />
-          <text x={z.x} y={z.z} fontSize="1" textAnchor="middle">
-            {z.label}
-          </text>
-        </g>
-      ))}
-      {arena.seats.map((s) => (
-        <circle key={s.key} cx={s.x} cy={s.z} r=".4" fill={fill(s)} onClick={() => pick(s.key)}>
-          <title>{s.label}</title>
-        </circle>
-      ))}
+      {blocks.map((b) => {
+        const z = b.zone
+        return (
+          <g
+            key={b.id}
+            fill={b.color}
+            tabIndex={0}
+            role="button"
+            aria-label={b.name}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                focus(b)
+              }
+            }}
+            onClick={() => focus(b)}
+          >
+            <title>{b.name}</title>
+            {z ? (
+              <>
+                <rect
+                  x={z.x - z.width / 2}
+                  y={z.z - z.depth / 2}
+                  width={z.width}
+                  height={z.depth - 0.2}
+                  rx=".6"
+                />
+                <text x={z.x} y={z.z} fill="black" fontSize="1.5" textAnchor="middle">
+                  {z.label}
+                </text>
+              </>
+            ) : (
+              b.seats.map((s) => (
+                <circle
+                  key={s.key}
+                  cx={s.x}
+                  cy={s.z}
+                  r=".47"
+                  fill={selected.includes(s.key) || !s.available ? shade(s, selected) : b.color}
+                />
+              ))
+            )}
+          </g>
+        )
+      })}
     </svg>
   )
 }
