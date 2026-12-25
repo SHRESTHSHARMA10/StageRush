@@ -1,4 +1,4 @@
-# M3 guest reservations
+# Guest reservations and checkout
 
 A selection is a browser draft until POST. A reservation is one event, one to
 six distinct seats or one standing section with quantity 1–6. The price is
@@ -37,20 +37,26 @@ First successful writer wins. Scheduling and latency affect success. No FIFO
 or starvation guarantee exists. One active hold per guest and event, three
 successful holds per rolling 15 minutes, and a 30-second same-inventory
 cooldown after expiry limit repeated claims. These limits apply to a session,
-not a verified person. A new browser session can bypass them. Guest sessions
-are in memory. A restart or lost cookie leaves holds to expire in PostgreSQL.
-Use one API instance per frontend until session sharing is designed.
+not a verified person. A new browser session can bypass them. Spring Session JDBC persists ownership across restarts. The HTTP-only
+cookie identifies one guest and expires after seven days of inactivity.
+Session loss has no effect on inventory expiry.
 
-Testcontainers runs 100 simultaneous service calls for one seat and 20 for
-the last two standing places. Tests also cover ownership, replay, expiry,
-late cleanup, capacity recovery, limits and all-or-nothing seat groups.
-These are integration tests, not a public load generator.
+## Simulated checkout
 
-## Future work
+The checkout service serializes retries per guest and locks the owned
+reservation followed by its inventory in stable order. It checks database
+time after lock acquisition. An expired hold cannot convert to a purchase.
+A declined simulation records a replayable failure without issuing tickets.
+A successful transaction inserts one approval, converts inventory to sold,
+issues unique UUID tickets and transitions the hold to PURCHASED. Partial
+uniqueness on approvals and a unique event/seat constraint protect against
+duplicate sales. A rollback cancels the entire operation.
 
-M4 checkout must verify owner, expiry and active inventory after locking,
-enforce unique event-seat sales and persist payment idempotency results.
-Simulated payment only. Add availability broadcasts and snapshot recovery.
-For measured overload, consider randomizing the opening cohort, then admitting
-later arrivals FIFO with bounded concurrency. Admission never promises a seat.
-Do not queue five-minute holds. Keep any public simulation isolated and bounded.
+A PostgreSQL trigger emits event IDs through NOTIFY after commit. One
+dedicated LISTEN connection per API instance fans these out to same-origin
+WebSockets. Budget one connection per instance in addition to query capacity.
+Clients re-fetch a full inventory snapshot after reconnect and focus. Session
+and payment data never enter the WebSocket payload.
+
+For high-demand drops, consider randomized opening access followed by FIFO
+admission under bounded concurrency. No waiting room is implemented.

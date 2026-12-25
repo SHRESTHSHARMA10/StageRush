@@ -1,9 +1,17 @@
 # StageRush — 3D Concert Ticket Booking Platform
 
+[Open the hosted demo](https://stagerush-gdj2.onrender.com/) · [Readiness](https://stagerush-gdj2.onrender.com/api/ready)
+
+Free hosting may take over a minute to wake up. The current free database
+expires January 24, 2027 unless migrated or upgraded. This portfolio demo
+uses shared fictional inventory. A simulated purchase consumes demo tickets.
+
 Explore a concert in a 3D arena, switch performance dates and preview seat
 or standing prices. Hold up to six tickets for five minutes as a guest.
-No checkout or registration is required. Simulate approval or decline without providing payment details. Open My tickets for booking history.
+No registration is required. Simulate approval or decline without providing payment details. Open My tickets for booking history.
 See the [reservation design](docs/booking.md) for concurrency and fairness.
+
+[Production deployment, monitoring and isolated k6 tests](docs/deployment.md)
 
 ## Layout
 
@@ -32,8 +40,7 @@ No local Maven, Java or Node installation is necessary in this mode.
 Pick an available seat or a group, or select one standing zone and quantity.
 Press Hold for 5 minutes. Reload the same event in the same browser to restore
 the countdown. Open a private window to see held seats disabled. Release the
-hold or wait for expiry and reload the second window. Refreshes are manual
-until live updates in M4. Use a dedicated demo database, as seed dates are
+hold or wait for expiry. The second window refreshes availability over WebSockets. Use a dedicated demo database, as seed dates are
 relative to the first demo migration and events close at showtime.
 
 ## Local development
@@ -102,6 +109,9 @@ Switch dates to compare inventory. The venue uses WebGL 2. Vite proxies
 | GET | Response |
 | --- | --- |
 | /api/health | API liveness |
+| /api/ready | Database readiness |
+| /api/csrf | Session-bound token for writes |
+| /api/bookings | Current guest’s tickets grouped by reservation in the UI |
 | /api/concerts | Titles and artists |
 | /api/concerts/{id} | Show and dated concert events |
 | /api/venues/{id}/layout | Sections and seat coordinates |
@@ -117,7 +127,9 @@ Availability refreshes on event load. WebSocket invalidations refresh inventory 
 ## Reservation API
 
 The same-origin frontend uses an HTTP-only guest session cookie. Keep cookies
-between requests. GET /api/events/{id}/reservation starts a guest session and
+between requests. Fetch GET /api/csrf and send its token as X-CSRF-TOKEN
+on POST and DELETE with the same session. Browser code does this automatically.
+GET /api/events/{id}/reservation starts a guest session and
 returns the current hold or 204. POST /api/events/{id}/reservations requires
 JSON and a fresh UUID in Idempotency-Key per logical operation. Retry with
 the same key and payload. Examples for the demo are
@@ -129,6 +141,23 @@ timeouts 503. The server calculates prices and expiry.
 Run `node scripts/check-holds.mjs 4173` from the root against a running
 demo with available inventory (use 5173 for local development). This temporarily
 holds two seats, checks two sessions and releases the seats. Use Node 24.
+
+## Simulated checkout
+
+POST /api/reservations/{id}/checkout with a new UUID Idempotency-Key and
+`{"outcome":"APPROVE"}` or `{"outcome":"DECLINE"}`. These are the only inputs.
+A decline returns approved=false without releasing the hold. Use a new key
+to retry after decline. Replay an uncertain request with its original key.
+Expired holds return 410. Cancelled or already purchased holds return 409 for
+a new attempt. Access to another guest’s hold returns 404. Approval issues one
+unique ticket per place. Open My tickets to see show, seat, time, booking
+total and individual ticket IDs. These are demonstration tickets only.
+
+Session data persists in PostgreSQL across restarts. Sessions time out after
+seven days of inactivity. Losing the cookie loses access to that guest's
+history. There is no cross-device account recovery. Live updates carry only
+event IDs. The browser refetches inventory on notification and reconnection.
+Use the checkout smoke test in the deployment guide to verify this workflow.
 
 ## Shutdown
 
@@ -142,6 +171,6 @@ StageRush. The named pgdata volume survives container recreation. Adding
 2. **Concert discovery (complete)** — catalogue, database architecture, inventory APIs and an interactive 3D venue.
 3. **Booking (complete)** — temporary reservations, concurrency protection and automatic expiry.
 4. **Checkout (complete)** — simulated payments without payment details, digital tickets, booking history and real-time updates.
-5. **Release** — isolated and bounded load tests, security review, performance, deployment and polish.
+5. **Release (deployed portfolio demo)** — isolated and bounded load tests, security review, performance, deployment and polish.
 
-PostgreSQL owns ticket availability. Redis is running but has no booking role.
+PostgreSQL owns ticket availability. Redis is available in local Compose only.
