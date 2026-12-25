@@ -13,7 +13,10 @@ import dev.stagerush.reservation.ReservationService.Selection;
 class ReservationController {
     private final ReservationService service;
 
-    ReservationController(ReservationService service) {
+    private final CheckoutService checkout;
+
+    ReservationController(ReservationService service, CheckoutService checkout) {
+        this.checkout = checkout;
         this.service = service;
     }
 
@@ -39,6 +42,19 @@ class ReservationController {
     @DeleteMapping("/reservations/{id}")
     Hold cancel(@PathVariable UUID id, HttpSession session) {
         return service.cancel(guest(session),id);
+    }
+
+    record Simulation(CheckoutService.Outcome outcome) {}
+
+    @PostMapping(value="/reservations/{id}/checkout", consumes="application/json")
+    CheckoutService.Receipt pay(@PathVariable UUID id, @RequestHeader("Idempotency-Key") UUID key,
+                                @RequestBody Simulation simulation, HttpSession session) {
+        return checkout.pay(guest(session),id,key,simulation.outcome());
+    }
+
+    @GetMapping("/bookings")
+    java.util.List<java.util.Map<String,Object>> history(HttpSession session) {
+        return checkout.history(guest(session));
     }
 
     @ExceptionHandler(PessimisticLockingFailureException.class)

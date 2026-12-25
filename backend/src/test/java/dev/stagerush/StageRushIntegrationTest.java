@@ -176,4 +176,61 @@ class StageRushIntegrationTest {
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
     }
+
+    @Autowired dev.stagerush.reservation.CheckoutService checkout;
+
+    @Test
+    void declinedRetryReplayAndOneTicketPerSeat() {
+        var guest=UUID.randomUUID();
+        var hold=holds.reserve(guest,2,UUID.randomUUID(),new Selection(List.of(2L,3L),null,2));
+        var no = dev.stagerush.reservation.CheckoutService.Outcome.DECLINE;
+        var yes = dev.stagerush.reservation.CheckoutService.Outcome.APPROVE;
+        var key=UUID.randomUUID();
+        assertThat(checkout.pay(guest,hold.id(),key,no).approved()).isFalse();
+        assertThat(checkout.pay(guest,hold.id(),key,no).approved()).isFalse();
+        assertThat(checkout.history(guest)).isEmpty();
+        assertThatThrownBy(()->checkout.pay(guest,hold.id(),key,yes)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(()->checkout.pay(UUID.randomUUID(),hold.id(),UUID.randomUUID(),yes))
+                .isInstanceOf(ResponseStatusException.class);
+        var retry=UUID.randomUUID();
+        var result=checkout.pay(guest,hold.id(),retry,yes);
+        assertThat(checkout.pay(guest,hold.id(),retry,yes)).isEqualTo(result);
+        assertThatThrownBy(()->checkout.pay(guest,hold.id(),UUID.randomUUID(),yes)).isInstanceOf(ResponseStatusException.class);
+        assertThat(checkout.history(guest)).hasSize(2).extracting(t->t.get("id")).doesNotHaveDuplicates();
+        assertThat(checkout.history(UUID.randomUUID())).isEmpty();
+        assertThatThrownBy(()->holds.reserve(UUID.randomUUID(),2,UUID.randomUUID(),hold.selection()))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void concurrentStandingCheckoutAndExpiredHold() throws Exception {
+        var guest=UUID.randomUUID();
+        var zone=new Selection(List.of(),2L,3);
+        var yes=dev.stagerush.reservation.CheckoutService.Outcome.APPROVE;
+        var old=holds.reserve(guest,2,UUID.randomUUID(),zone);
+        jdbc.update("UPDATE reservations SET expires_at=clock_timestamp() WHERE id=?",old.id());
+        assertThatThrownBy(()->checkout.pay(guest,old.id(),UUID.randomUUID(),yes))
+            .isInstanceOfSatisfying(ResponseStatusException.class,e->assertThat(e.getStatusCode()).isEqualTo(HttpStatus.GONE));
+        var buyer=UUID.randomUUID();
+        var hold=holds.reserve(buyer,2,UUID.randomUUID(),zone);
+        try (var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            var barrier=new CyclicBarrier(8);
+            var calls=new ArrayList<Future<Integer>>();
+            for(int i=0;i<8;i++) calls.add(pool.submit(()->{
+                barrier.await(10,TimeUnit.SECONDS);
+                try { checkout.pay(buyer,hold.id(),UUID.randomUUID(),yes); return 200; }
+                catch(ResponseStatusException ex) {return ex.getStatusCode().value();}
+            }));
+            int wins=0;
+            for(var call:calls) {
+                int code=call.get();
+                assertThat(code).isIn(200,409);
+                if(code==200) wins++;
+            }
+            assertThat(wins).isOne();
+        }
+        assertThat(checkout.history(buyer)).hasSize(3);
+        assertThat(jdbc.queryForObject("SELECT available FROM zone_inventory WHERE event_id=2 AND section_id=2",
+                Integer.class)).isEqualTo(196);
+    }
 }
