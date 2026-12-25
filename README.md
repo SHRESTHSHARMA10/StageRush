@@ -8,10 +8,29 @@ uses shared fictional inventory. A simulated purchase consumes demo tickets.
 
 Explore a concert in a 3D arena, switch performance dates and preview seat
 or standing prices. Hold up to six tickets for five minutes as a guest.
-No registration is required. Simulate approval or decline without providing payment details. Open My tickets for booking history.
+No registration is required. Simulate approval or decline without providing payment details. Open My bookings for booking history.
 See the [reservation design](docs/booking.md) for concurrency and fairness.
 
 [Production deployment, monitoring and isolated k6 tests](docs/deployment.md)
+
+## Explore the redesigned app locally
+
+The hosted demo can run an earlier release. Run the frontend and backend from
+the same revision for the new catalogue API and direct page links.
+
+| URL | Experience |
+| --- | --- |
+| `/` | Featured concerts and upcoming dates |
+| `/concerts` | Search artists, titles or venues and filter by city, genre and venue-local date |
+| `/concerts/:id` | Artist profile, performance picker and live ticket categories |
+| `/events/:id/seats` | 3D venue, camera controls, seat picker and standing areas |
+| `/events/:id/checkout` | Restore the current guest's hold, check the total and simulate payment |
+| `/bookings` | Booking history and digital tickets for this browser session |
+
+React Router keeps discovery filters and selected show dates in the URL.
+The production Docker image serves these paths through Spring Boot on refresh.
+WebGL code loads on the venue page. Original AI-generated artwork for the
+fictional artists is bundled locally. Prices and availability come from the API.
 
 ## Layout
 
@@ -37,6 +56,7 @@ Docker uses service names internally. The frontend serves a built bundle with
 Vite preview and proxies /api to backend:8080. This setup is for local demos.
 No local Maven, Java or Node installation is necessary in this mode.
 
+Open Explore Concerts, choose a performance and click Book tickets.
 Pick an available seat or a group, or select one standing zone and quantity.
 Press Hold for 5 minutes. Reload the same event in the same browser to restore
 the countdown. Open a private window to see held seats disabled. Release the
@@ -99,7 +119,7 @@ npm run dev
 ```
 
 Expect `{"status":"UP"}`. Open the URL Vite prints (usually http://localhost:5173).
-Choose Afterglow, drag to rotate, scroll to zoom and click a seat or a
+Choose Afterglow and click Book tickets. Drag to rotate, scroll to zoom and click a seat or a
 standing area. A keyboard-accessible dropdown also lists individual seats.
 Switch dates to compare inventory. The venue uses WebGL 2. Vite proxies
 /api to 127.0.0.1:8080. Configure equivalent routing for production.
@@ -112,6 +132,7 @@ Switch dates to compare inventory. The venue uses WebGL 2. Vite proxies
 | /api/ready | Database readiness |
 | /api/csrf | Session-bound token for writes |
 | /api/bookings | Current guest’s tickets grouped by reservation in the UI |
+| /api/events | Performance schedule with artist, genre, description and venue |
 | /api/concerts | Titles and artists |
 | /api/concerts/{id} | Show and dated concert events |
 | /api/venues/{id}/layout | Sections and seat coordinates |
@@ -150,7 +171,7 @@ A decline returns approved=false without releasing the hold. Use a new key
 to retry after decline. Replay an uncertain request with its original key.
 Expired holds return 410. Cancelled or already purchased holds return 409 for
 a new attempt. Access to another guest’s hold returns 404. Approval issues one
-unique ticket per place. Open My tickets to see show, seat, time, booking
+unique ticket per place. Open My bookings to see show, seat, time, booking
 total and individual ticket IDs. These are demonstration tickets only.
 
 Session data persists in PostgreSQL across restarts. Sessions time out after
