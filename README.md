@@ -32,6 +32,8 @@ The production Docker image serves these paths through Spring Boot on refresh.
 WebGL code loads on the venue page. Original AI-generated artwork for the
 fictional artists is bundled locally. Prices and availability come from the API.
 
+[Arena controls, model selection, licensing and rendering budgets](docs/arena.md)
+
 ## Layout
 
 - `backend/` contains one Java 21 Spring Boot application with Flyway and PostgreSQL integration tests.
