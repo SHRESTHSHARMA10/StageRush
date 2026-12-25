@@ -1,5 +1,15 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { TicketCheck, Ticket, CheckCircle2, ArrowRight } from 'lucide-react'
+import {
+  TicketCheck,
+  Ticket,
+  CheckCircle2,
+  ArrowRight,
+  MapPin,
+  CalendarDays,
+  Copy,
+  Check,
+} from 'lucide-react'
 import { ArtistPhoto, DemoNotice } from './Photography'
 import { useApi, Status } from './shared'
 import { money } from './catalogue'
@@ -20,6 +30,42 @@ type Pass = {
   currency: string
 }
 
+function TicketStub({ ticket: t }: { ticket: Pass }) {
+  const [state, set] = useState<'copy' | 'copied' | 'manual'>('copy')
+  const seat = t.row_label ? 'Row ' + t.row_label + ' · Seat ' + t.seat_number : 'Standing'
+  return (
+    <div className="stub">
+      <span>
+        <Ticket size={18} />
+        {t.section} · {seat}
+      </span>
+      <div className="reference">
+        <code>{t.id}</code>
+        <button
+          aria-label={'Copy ticket ID for ' + t.section + ' ' + seat}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(t.id)
+              set('copied')
+            } catch {
+              set('manual')
+            }
+          }}
+        >
+          {state === 'copied' ? <Check size={17} /> : <Copy size={17} />}
+        </button>
+      </div>
+      <span role="status">
+        {state === 'manual'
+          ? 'Select the ticket ID to copy it.'
+          : state === 'copied'
+            ? 'Ticket ID copied'
+            : ''}
+      </span>
+    </div>
+  )
+}
+
 export function Tickets() {
   const { state } = useLocation()
   const tickets = useApi<Pass[]>('bookings')
@@ -34,7 +80,7 @@ export function Tickets() {
     <section className="wrap page history">
       <span className="eyebrow">
         <TicketCheck />
-        Guest pass
+        Guest wallet
       </span>
       <h1>My bookings</h1>
       {state?.confirmed && (
@@ -62,23 +108,36 @@ export function Tickets() {
             <ArtistPhoto artist={t.artist} />
             <div>
               <span className="eyebrow">
-                Simulated · {new Date(t.attempted_at).toLocaleDateString()}
+                Demo pass · {items.length} {items.length === 1 ? 'ticket' : 'tickets'}
               </span>
               <h2>{t.title === t.artist ? t.artist : t.title + ' · ' + t.artist}</h2>
-              <p>
-                {t.venue} · {new Date(t.starts_at).toLocaleString('en-IN', { timeZone: t.timezone })} (
-                {t.timezone})
-              </p>
-              <strong>{money(t.total_minor, t.currency)} total</strong>
+              <div className="passMeta">
+                <span>
+                  <CalendarDays size={16} />
+                  {new Date(t.starts_at).toLocaleString('en-IN', {
+                    timeZone: t.timezone,
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    timeZoneName: 'short',
+                  })}
+                </span>
+                <span>
+                  <MapPin size={16} />
+                  {t.venue}
+                </span>
+              </div>
+              <div className="paid">
+                <strong>{money(t.total_minor, t.currency)} total</strong> · Simulated on{' '}
+                {new Date(t.attempted_at).toLocaleDateString('en-IN')}
+              </div>
               <DemoNotice />
               <details open={!!state?.confirmed && t === tickets.data?.[0]}>
                 <summary>Digital tickets ({items.length})</summary>
                 {items.map((item) => (
-                  <div className="stub" key={item.id}>
-                    <Ticket /> {item.section} ·{' '}
-                    {item.row_label ? item.row_label + item.seat_number : 'Standing'}
-                    <code>{item.id}</code>
-                  </div>
+                  <TicketStub key={item.id} ticket={item} />
                 ))}
               </details>
             </div>

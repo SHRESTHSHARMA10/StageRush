@@ -1,8 +1,9 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { CalendarDays, MapPin, Ticket, ArrowRight } from 'lucide-react'
+import { CalendarDays, MapPin, ArrowRight, Box, Check } from 'lucide-react'
 import { date, time, money, type EventInfo } from './catalogue'
-import { type Inventory, type Layout } from './model'
-import { ArtistPhoto } from './Photography'
+import { mapVenue, type Inventory, type Layout } from './model'
+import { blocksFor, tiersFor } from './arena/view'
+import { ArtistPhoto, DemoNotice } from './Photography'
 import { useApi, Status, Back } from './shared'
 import { useLive } from './useLive'
 
@@ -11,25 +12,25 @@ function Prices({ event: e }: { event: EventInfo }) {
   const stock = useApi<Inventory>('events/' + e.id + '/inventory', live.revision)
   const layout = useApi<Layout>('venues/' + e.venue_id + '/layout')
   if (!stock?.data || !layout?.data) return <Status error={stock?.error || layout?.error} />
-  const prices = stock.data.seats.filter((s) => s.status === 'AVAILABLE').map((s) => s.price_minor)
-  const zones = stock.data.zones
+  const tiers = tiersFor(blocksFor(mapVenue(layout.data, stock.data)))
   return (
     <>
-      <h3>Ticket categories</h3>
-      <div className="row line">
-        Numbered seats{' '}
-        <b>{prices.length ? 'From ' + money(Math.min(...prices), e.currency) : 'Unavailable'}</b>
+      <div className="row priceHead">
+        <h3>Ticket categories</h3>
+        <span className={live.online ? 'online' : 'offline'}>
+          {live.online ? 'Live' : 'Reconnecting'}
+        </span>
       </div>
-      {zones.map((z) => (
-        <div className="row line" key={z.section_id}>
-          {layout.data!.sections.find((s) => s.id === z.section_id)?.name} · Standing
-          <b>{z.available ? money(z.price_minor, e.currency) : 'Unavailable'}</b>
+      {tiers.map((t) => (
+        <div key={t.name} className="rate">
+          <i style={{ background: t.color }} />
+          {t.name} {t.representative.zone && <small>Standing</small>}
+          <b>{t.available ? 'From ' + money(t.price, e.currency) : 'Sold out'}</b>
         </div>
       ))}
       <Link className="btn block" to={'/events/' + e.id + '/seats'}>
-        <Ticket />
-        Try demo booking
-        <ArrowRight />
+        <Box size={19} />
+        Choose seats in 3D <ArrowRight size={18} />
       </Link>
     </>
   )
@@ -39,22 +40,29 @@ export function Details({ events }: { events: EventInfo[] }) {
   const [params, set] = useSearchParams()
   const event = events.find((e) => e.id === Number(params.get('event'))) ?? events[0]
   return (
-    <div className="wrap page details">
+    <div className="wrap details">
       <Back to="/concerts">All concerts</Back>
       <div className="split">
         <section>
-          <ArtistPhoto className="poster" artist={event.artist} />
-          <span className="eyebrow">{event.genre}</span>
-          <h1>{event.title}</h1>
-
-          <p className="bio">{event.description}</p>
+          <div className="artistCover">
+            <ArtistPhoto className="poster" artist={event.artist} />
+            <div>
+              <span className="eyebrow slash">{event.genre}</span>
+              <h1>{event.title}</h1>
+            </div>
+          </div>
+          <h3>About the show</h3>
+          <p className="bio">
+            {event.description.replace('DEMO EVENT — NOT AN OFFICIAL CONCERT OR TICKET OFFER. ', '')}
+          </p>
+          <div className="venueLine">
+            <MapPin size={19} />
+            {event.name}, {event.city}
+          </div>
+          <DemoNotice />
         </section>
         <aside className="panel">
-          <h2>Choose your show</h2>
-          <p>
-            <MapPin />
-            {event.name}, {event.city}
-          </p>
+          <h2>Choose a date</h2>
           {events.map((e) => (
             <button
               key={e.id}
@@ -62,14 +70,15 @@ export function Details({ events }: { events: EventInfo[] }) {
               aria-pressed={e === event}
               onClick={() => set({ event: String(e.id) }, { replace: true })}
             >
-              <CalendarDays />
+              <CalendarDays size={20} />
               <b>
                 {e.city}
                 <span className="showDate">
-                  {date(e, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                  {date(e, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
+                  {time(e)}
                 </span>
               </b>
-              <span>{time(e)}</span>
+              {e === event ? <Check size={19} /> : <span />}
             </button>
           ))}
           <Prices event={event} key={event.id} />

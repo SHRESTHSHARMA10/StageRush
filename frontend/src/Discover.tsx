@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, ArrowLeft, MapPin, Search, Ticket, AudioLines } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ArrowLeft, MapPin, Search, Ticket, Box } from 'lucide-react'
 import { matches, localDay, date, time, type EventInfo } from './catalogue'
-import { ArtistPhoto, DemoNotice } from './Photography'
+import { ArtistPhoto, DemoNotice, screenPhoto } from './Photography'
 import { Meta, Status } from './shared'
 
 type Props = { events: EventInfo[] }
@@ -24,10 +24,12 @@ function Cards({ events }: Props) {
             <div>
               <h3>{e.title}</h3>
               <b>
-                {e.city} · {time(e)}
+                {e.city} · {date(e, { weekday: 'short' })} · {time(e)}
               </b>
             </div>
-            <ArrowUpRight />
+            <span className="go">
+              <ArrowUpRight size={20} />
+            </span>
           </div>
           <p>
             <MapPin size={15} />
@@ -49,33 +51,31 @@ export function Home({ events }: Props) {
   if (!e) return <Status>No upcoming shows. Check back soon.</Status>
   return (
     <>
-      <section className="hero" aria-label="Featured demos">
+      <section className="hero" aria-label="Featured demo events">
         <ArtistPhoto key={e.id} className="heroArt" artist={e.artist} />
         <div className="wrap heroInner">
           <div className="headline" key={e.id} aria-live="polite">
-            <span className="eyebrow">
-              <AudioLines size={19} />
-              Featured demo
-            </span>
-            <h1>{e.title}</h1>
-            <div className="performer">
-              Sample performance
+            <div className="feature">
+              <span className="eyebrow slash">In the spotlight</span>
               <span>{e.genre}</span>
             </div>
+            <h1>{e.title}</h1>
             <Meta event={e} />
             <div className="cta">
               <Link className="btn" to={'/concerts/' + e.concert_id + '?event=' + e.id}>
-                <Ticket />
-                Preview show
+                <Ticket size={19} />
+                View event
               </Link>
-              <Link className="btn glass" to="/concerts">
-                Explore concerts <ArrowRight />
+              <Link className="btn outline" to="/concerts">
+                Explore concerts <ArrowRight size={18} />
               </Link>
             </div>
+            <DemoNotice />
           </div>
           {features.length > 1 && (
             <div className="controls">
               <div className="steps">
+                0{slide + 1}
                 {features.map((f, i) => (
                   <button
                     key={f.id}
@@ -84,23 +84,22 @@ export function Home({ events }: Props) {
                     onClick={() => select(i)}
                   />
                 ))}
+                <span>0{features.length}</span>
               </div>
-              <div className="arrows">
-                <button
-                  className="round"
-                  aria-label="Previous show"
-                  onClick={() => select((slide + features.length - 1) % features.length)}
-                >
-                  <ArrowLeft />
-                </button>
-                <button
-                  className="round"
-                  aria-label="Next show"
-                  onClick={() => select((slide + 1) % features.length)}
-                >
-                  <ArrowRight />
-                </button>
-              </div>
+              <button
+                className="round"
+                aria-label="Previous show"
+                onClick={() => select((slide + features.length - 1) % features.length)}
+              >
+                <ArrowLeft />
+              </button>
+              <button
+                className="round"
+                aria-label="Next show"
+                onClick={() => select((slide + 1) % features.length)}
+              >
+                <ArrowRight />
+              </button>
             </div>
           )}
         </div>
@@ -113,6 +112,21 @@ export function Home({ events }: Props) {
           </Link>
         </div>
         <Cards events={events.slice(0, 3)} />
+      </section>
+      <section className="wrap spotlight">
+        <img src={screenPhoto} loading="lazy" alt="" />
+        <div>
+          <span className="eyebrow">
+            <Box size={18} />
+            3D arena
+          </span>
+          <h2>See the view from your seat.</h2>
+          <p>Compare sections and look around before you reserve.</p>
+          <Link className="btn" to={'/events/' + e.id + '/seats'}>
+            Explore {e.city} arena <ArrowUpRight size={18} />
+          </Link>
+          <DemoNotice />
+        </div>
       </section>
     </>
   )
@@ -128,18 +142,15 @@ export function Discovery({ events }: Props) {
     set(next, { replace: true })
   }
   return (
-    <div className="wrap page">
-      <span className="eyebrow">
-        <AudioLines />
-        Demo calendar
-      </span>
+    <div className="wrap page discovery">
+      <span className="eyebrow slash">Demo events</span>
       <h1>Explore concerts</h1>
       <div className="filters">
         <label className="query">
           <Search />
           <input
             type="search"
-            placeholder="Artist, concert or venue"
+            placeholder="Search artists, venues or cities"
             aria-label="Search concerts"
             value={params.get('q') ?? ''}
             onChange={(e) => filter('q', e.target.value)}
@@ -172,7 +183,14 @@ export function Discovery({ events }: Props) {
       {filtered.length ? (
         <Cards events={filtered} />
       ) : (
-        <Status>No matching performances. Try another artist or date.</Status>
+        <Status>
+          <Search />
+          <h2>No concerts found</h2>
+          <p>Try a different city, date or artist.</p>
+          <button className="btn" onClick={() => set({})}>
+            Show all concerts
+          </button>
+        </Status>
       )}
     </div>
   )

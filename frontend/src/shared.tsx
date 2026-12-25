@@ -28,10 +28,18 @@ export function Status({ error, children }: { error?: boolean; children?: ReactN
       {error ? (
         <>
           <h2>Couldn’t load this page</h2>
-          <button onClick={() => location.reload()}>Try again</button>
+          <button className="btn" onClick={() => location.reload()}>
+            Try again
+          </button>
         </>
       ) : (
-        (children ?? 'Loading…')
+        (children ?? (
+          <span className="loading">
+            <i />
+            <i />
+            <i /> Loading…
+          </span>
+        ))
       )}
     </section>
   )

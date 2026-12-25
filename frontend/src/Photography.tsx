@@ -1,3 +1,4 @@
+import { Brand } from './Header'
 import arijit from './art/arijit.webp'
 import arijitSmall from './art/arijit-small.webp'
 import diljit from './art/diljit.webp'
@@ -91,26 +92,43 @@ export function ArtistPhoto({
 
 export function PhotoCredits() {
   return (
-    <footer className="wrap credits">
-      <details>
-        <summary>Photo credits &amp; licences</summary>
-        <p>
-          Archive photographs from Wikimedia Commons. All dates, pairings and prices in this simulation
-          are fictional. No endorsement is implied.
-        </p>
-        <ul>
-          {[...photos, crowd].map((photo) => (
-            <li key={photo.file}>
-              <a href={'https://commons.wikimedia.org/wiki/File:' + photo.file}>{photo.alt}</a> ·{' '}
-              {photo.author} · <a href={'https://creativecommons.org/' + photo.terms}>{photo.licence}</a>
-            </li>
-          ))}
-        </ul>
-        <p>
-          Resized and converted to WebP with responsive display crops. Each version retains the linked
-          licence.
-        </p>
-      </details>
+    <footer>
+      <div className="wrap credits">
+        <div className="footerBar">
+          <Brand />
+          <span>
+            Designed &amp; Built by <b>Shresth Sharma</b>
+          </span>
+        </div>
+        <details>
+          <summary>About StageRush</summary>
+          <p>
+            StageRush is a concert booking simulator built by Shresth Sharma. Explore a virtual arena,
+            compare sightlines and try a five-minute reservation. All bookings and payments are
+            simulated.
+          </p>
+        </details>
+        <details>
+          <summary>Photo credits &amp; licences</summary>
+          <p>
+            Archive photographs from Wikimedia Commons. All dates, pairings and prices in this
+            simulation are fictional. No endorsement is implied.
+          </p>
+          <ul>
+            {[...photos, crowd].map((photo) => (
+              <li key={photo.file}>
+                <a href={'https://commons.wikimedia.org/wiki/File:' + photo.file}>{photo.alt}</a> ·{' '}
+                {photo.author} ·{' '}
+                <a href={'https://creativecommons.org/' + photo.terms}>{photo.licence}</a>
+              </li>
+            ))}
+          </ul>
+          <p>
+            Resized and converted to WebP with responsive display crops. Each version retains the linked
+            licence.
+          </p>
+        </details>
+      </div>
     </footer>
   )
 }

@@ -53,8 +53,8 @@ function App() {
   return (
     <>
       <Header />
-      <DemoNotice />
-      <main>
+      {pathname !== '/' && pathname !== '/concerts' && <DemoNotice />}
+      <main key={pathname}>
         <Routes>
           <Route path="/" element={<Schedule page="home" />} />
           <Route path="/concerts" element={<Schedule page="list" />} />
