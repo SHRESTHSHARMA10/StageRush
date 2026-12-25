@@ -18,6 +18,17 @@ class VenueQueries {
         this.sql = sql;
     }
 
+    // One ordered projection keeps discovery independent of the number of tours.
+    List<Map<String,Object>> schedule() {
+        return sql.sql("""
+            SELECT e.id, e.concert_id, e.venue_id, e.starts_at, e.currency,
+                   v.name, v.city, v.timezone, c.title, c.artist, c.genre, c.description
+            FROM concert_events e JOIN venues v ON e.venue_id=v.id
+            JOIN concerts c ON e.concert_id=c.id
+            ORDER BY e.starts_at,e.id
+            """).query().listOfRows();
+    }
+
     List<Map<String,Object>> events(long id) {
         return sql.sql("""
             SELECT e.id, e.venue_id, e.starts_at, e.currency,

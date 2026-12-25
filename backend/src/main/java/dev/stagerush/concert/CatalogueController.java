@@ -17,6 +17,11 @@ class CatalogueController {
         this.queries = queries;
     }
 
+    @GetMapping("/events")
+    List<Map<String,Object>> schedule() {
+        return queries.schedule();
+    }
+
     @GetMapping("/concerts")
     List<Concert> concerts() {
         return concerts.findAllByOrderByTitleAsc();

@@ -41,6 +41,11 @@ class StageRushIntegrationTest {
 
     @Test
     void catalogueConnectsOneShowToIndependentPerformances(@Autowired TestRestTemplate client) {
+        var dates = client.getForObject("/api/events", JsonNode.class);
+        assertThat(dates.size()).isEqualTo(3);
+        assertThat(dates.at("/0/genre").asText()).isEqualTo("Pop");
+        assertThat(dates.at("/2/artist").asText()).isEqualTo("North Atlas");
+        assertThat(dates.at("/0/concert_id")).isEqualTo(dates.at("/1/concert_id"));
         var catalogue = client.getForObject("/api/concerts", JsonNode.class);
         assertThat(catalogue.size()).isEqualTo(2);
         var events = client.getForObject("/api/concerts/1", JsonNode.class).get("events");
