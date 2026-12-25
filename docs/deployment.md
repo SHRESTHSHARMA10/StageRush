@@ -72,6 +72,7 @@ ports are published. No public URL or user target can be supplied. Only this
 isolated stack uses passwordless temporary PostgreSQL and HTTP cookies. The
 script removes the stack on exit. Run one copy at a time.
 
+The test selects a single available seat from Upper Bowl 403 in the disposable demo.
 Eight virtual users share 40 attempts, with 250 ms pacing per iteration and
 a 30-second scenario deadline. Each iteration retrieves CSRF, attempts the
 same seat and checks inventory. Thresholds require 40 iterations, one winner,

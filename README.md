@@ -17,6 +17,14 @@ See the [reservation design](docs/booking.md) for concurrency and fairness.
 
 [Production deployment, monitoring and isolated k6 tests](docs/deployment.md)
 
+## StageRush 3.0
+
+Each listed demo features 1,488 individually mapped seats in 21 blocks, plus two standing zones. Select a section, compare views from different chairs and try a simulated checkout. The 2D picker and 3D venue share live PostgreSQL inventory. Flyway V9.2 extends the seeded stadiums in place. Keep your existing data volume.
+
+![3D arena and live ticket categories](docs/arena-overview.webp)
+
+Designed & Built by Shresth Sharma.
+
 ## Explore the redesigned app locally
 
 The hosted demo can run an earlier release. Run the frontend and backend from

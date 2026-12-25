@@ -18,6 +18,6 @@ The links below identify the specific Wikimedia Commons files, their credited cr
 ## Use and changes
 
 - The files in `frontend/src/art/` use `<name>.webp` and `<name>-small.webp`. StageRush converted JPEG/PNG to WebP, resized for display and uses CSS framing at different viewport sizes. No generative edits were applied to the photos.
-- The performance images and IIFA portrait illustrate the artists on cards, details, checkout and booking history. The rock concert photograph appears on the virtual screens and as the fallback for unmatched legacy tickets.
+- The performance images and IIFA portrait illustrate the artists on cards, details, checkout and booking history. The rock concert photograph appears in the arena feature on the homepage, on the side screens and as the fallback for unmatched legacy tickets. Screenshots of the app retain these credits.
 - The Karan Aujla image and any adaptations here remain under CC BY-SA 4.0. Retain the credit, source, change notice and licence when reusing these files. Photo licences are independent of application code.
-- The footer provides credits on every page. Keep it in sync with this file when replacing assets. The separate 3D audience cutout is a scenic texture, described in [arena documentation](arena.md).
+- The footer provides credits on every page. Keep it in sync with this file when replacing assets. The audience in the [3D arena](arena.md) uses procedural silhouettes and instanced figures. The former AI crowd cutout has been removed.
