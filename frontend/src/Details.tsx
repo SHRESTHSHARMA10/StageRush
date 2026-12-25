@@ -2,7 +2,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarDays, MapPin, Ticket, ArrowRight } from 'lucide-react'
 import { date, time, money, type EventInfo } from './catalogue'
 import { type Inventory, type Layout } from './model'
-import { useApi, art, Status, Back } from './shared'
+import { ArtistPhoto } from './Photography'
+import { useApi, Status, Back } from './shared'
 import { useLive } from './useLive'
 
 function Prices({ event: e }: { event: EventInfo }) {
@@ -27,7 +28,7 @@ function Prices({ event: e }: { event: EventInfo }) {
       ))}
       <Link className="btn block" to={'/events/' + e.id + '/seats'}>
         <Ticket />
-        Book tickets
+        Try demo booking
         <ArrowRight />
       </Link>
     </>
@@ -42,10 +43,10 @@ export function Details({ events }: { events: EventInfo[] }) {
       <Back to="/concerts">All concerts</Back>
       <div className="split">
         <section>
-          <img className="poster" src={art(event.artist)} alt={event.artist + ' performing live'} />
+          <ArtistPhoto className="poster" artist={event.artist} />
           <span className="eyebrow">{event.genre}</span>
           <h1>{event.title}</h1>
-          <h2>{event.artist}</h2>
+
           <p className="bio">{event.description}</p>
         </section>
         <aside className="panel">
@@ -62,7 +63,12 @@ export function Details({ events }: { events: EventInfo[] }) {
               onClick={() => set({ event: String(e.id) }, { replace: true })}
             >
               <CalendarDays />
-              <b>{date(e, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</b>
+              <b>
+                {e.city}
+                <span className="showDate">
+                  {date(e, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                </span>
+              </b>
               <span>{time(e)}</span>
             </button>
           ))}

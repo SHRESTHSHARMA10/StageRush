@@ -1,5 +1,9 @@
 # StageRush — 3D Concert Ticket Booking Platform
 
+**DEMO EVENT — NOT AN OFFICIAL CONCERT OR TICKET OFFER.**
+
+The catalogue uses real artist and stadium names with fictional pairings, dates, prices and seating. There is no affiliation or endorsement. See [photography credits and licences](docs/photography.md).
+
 [Open the hosted demo](https://stagerush-gdj2.onrender.com/) · [Readiness](https://stagerush-gdj2.onrender.com/api/ready)
 
 Free hosting may take over a minute to wake up. The current free database
@@ -29,8 +33,7 @@ the same revision for the new catalogue API and direct page links.
 
 React Router keeps discovery filters and selected show dates in the URL.
 The production Docker image serves these paths through Spring Boot on refresh.
-WebGL code loads on the venue page. Original AI-generated artwork for the
-fictional artists is bundled locally. Prices and availability come from the API.
+WebGL code loads on the venue page. Responsive, credited archive photographs are bundled locally. Prices and availability come from the API.
 
 [Arena controls, model selection, licensing and rendering budgets](docs/arena.md)
 
@@ -58,12 +61,12 @@ Docker uses service names internally. The frontend serves a built bundle with
 Vite preview and proxies /api to backend:8080. This setup is for local demos.
 No local Maven, Java or Node installation is necessary in this mode.
 
-Open Explore Concerts, choose a performance and click Book tickets.
+Open Explore Concerts, choose a performance and click Try demo booking.
 Pick an available seat or a group, or select one standing zone and quantity.
 Press Hold for 5 minutes. Reload the same event in the same browser to restore
 the countdown. Open a private window to see held seats disabled. Release the
 hold or wait for expiry. The second window refreshes availability over WebSockets. Use a dedicated demo database, as seed dates are
-relative to the first demo migration and events close at showtime.
+relative to the catalogue migration and events close at showtime.
 
 ## Local development
 
@@ -104,8 +107,9 @@ mvn spring-boot:run -Dspring-boot.run.profiles=demo
 Confirm Maven reports Java 21. Tests start a disposable PostgreSQL 17 container.
 The API reads ../.env from the backend working directory. Flyway migrates the
 configured PostgreSQL database. Use a dedicated local database for demo mode.
-The demo migrations insert fictional shows once, with dates relative to first
-startup. Continue using the demo profile on this database. For a clean schema
+The demo migration V9.1 adds six performances once, starting two weeks
+after it runs. It unlists the original shows and preserves existing ticket history.
+Each stadium has its own inventory based on the same illustrative arena layout. Continue using the demo profile on this database. For a clean schema
 without fixtures use a separate empty database and omit the demo flag.
 Redis is available for future milestones.
 
@@ -121,7 +125,7 @@ npm run dev
 ```
 
 Expect `{"status":"UP"}`. Open the URL Vite prints (usually http://localhost:5173).
-Choose Afterglow and click Book tickets. Drag to rotate, scroll to zoom and click a seat or a
+Choose a demo event and click Try demo booking. Drag to rotate, scroll to zoom and click a seat or a
 standing area. A keyboard-accessible dropdown also lists individual seats.
 Switch dates to compare inventory. The venue uses WebGL 2. Vite proxies
 /api to 127.0.0.1:8080. Configure equivalent routing for production.
@@ -155,8 +159,9 @@ on POST and DELETE with the same session. Browser code does this automatically.
 GET /api/events/{id}/reservation starts a guest session and
 returns the current hold or 204. POST /api/events/{id}/reservations requires
 JSON and a fresh UUID in Idempotency-Key per logical operation. Retry with
-the same key and payload. Examples for the demo are
+the same key and payload. Example payload shapes are
 `{"seatIds":[1,2],"quantity":2}` or `{"sectionId":1,"quantity":2}`.
+Use actual IDs from the selected event inventory.
 DELETE /api/reservations/{uuid} releases your own hold. Other guests get 404.
 Conflicts return 409, malformed selections 400, hold limits 429 and lock
 timeouts 503. The server calculates prices and expiry.

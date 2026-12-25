@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { matches, localDay, upcoming, money } from '../src/catalogue.ts'
 
 const show = {
-  artist: 'Mira Sol',
-  title: 'Afterglow',
-  name: 'Arc Arena',
-  genre: 'Pop',
+  artist: 'Diljit Dosanjh',
+  title: 'Diljit Dosanjh',
+  name: 'Wankhede Stadium',
+  genre: 'Punjabi pop',
   city: 'Mumbai',
   timezone: 'Asia/Kolkata',
   starts_at: '2027-01-08T21:00:00Z',
@@ -14,9 +14,9 @@ const show = {
 
 test('search and filters combine and ignore query casing', () => {
   const filter = (values) => matches(show, new URLSearchParams(values))
-  assert.ok(filter({ q: '  MIRa ', city: 'Mumbai', genre: 'Pop' }))
-  assert.ok(filter({ q: 'arc' }))
-  assert.ok(!filter({ q: 'sol', genre: 'Rock' }))
+  assert.ok(filter({ q: '  DILjit ', city: 'Mumbai', genre: 'Punjabi pop' }))
+  assert.ok(filter({ q: 'wankhede' }))
+  assert.ok(!filter({ q: 'dosanjh', genre: 'Rock' }))
   assert.ok(!filter({ city: 'Delhi' }))
 })
 test('date filters use venue local calendar days even across midnight', () => {

@@ -2,7 +2,8 @@ import { MapFallback, SceneBoundary } from './arena/MapFallback'
 import { audiencePosition } from './arena/view'
 import { Link, useNavigate } from 'react-router-dom'
 import { Timer, ArrowRight, RotateCcw, Plus, Minus, Expand, Shrink } from 'lucide-react'
-import { art, Back, Meta, useApi, Status } from './shared'
+import { ArtistPhoto, screenPhoto } from './Photography'
+import { Back, Meta, useApi, Status } from './shared'
 import { money, type EventInfo } from './catalogue'
 import { useLive } from './useLive'
 import { useReservation } from './useReservation'
@@ -87,10 +88,8 @@ export function Order({ event, checkout }: { event: EventInfo; checkout: boolean
         {hold ? (
           <div className="split">
             <section className="panel order">
-              <img className="banner" src={art(event.artist)} alt="" />
-              <h2>
-                {event.title} · {event.artist}
-              </h2>
+              <ArtistPhoto className="banner" artist={event.artist} />
+              <h2>{event.title === event.artist ? event.artist : event.title + ' · ' + event.artist}</h2>
               <Meta event={event} showTime />
               <h3>Order summary</h3>
               {items.map((item) => (
@@ -153,12 +152,15 @@ export function Order({ event, checkout }: { event: EventInfo; checkout: boolean
   return (
     <div className="wrap venuePage">
       <Back to={'/concerts/' + event.concert_id + '?event=' + event.id}>
-        {event.title} · {event.artist}
+        {event.title === event.artist ? event.artist : event.title + ' · ' + event.artist}
       </Back>
       <div className="row venueHead">
         <h2>Choose your spot</h2>
         <Meta event={event} showTime />
       </div>
+      <p className="sampleLayout">
+        Illustrative 3D layout · Actual stadium seating and sightlines differ.
+      </p>
       <article className="arena">
         <section className={expanded ? 'map enlarged' : 'map'}>
           <div className="toolbar">
@@ -213,7 +215,7 @@ export function Order({ event, checkout }: { event: EventInfo; checkout: boolean
               <SceneBoundary onFailure={() => fail(true)}>
                 <Suspense fallback={<Status />}>
                   <Venue
-                    image={art(event.artist)}
+                    image={screenPhoto}
                     inside={inside}
                     control={control}
                     {...arena}

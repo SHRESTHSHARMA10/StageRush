@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom'
+import { DemoNotice, PhotoCredits } from './Photography'
 import { Header } from './Header'
 import { Home, Discovery } from './Discover'
 import { Details } from './Details'
@@ -14,7 +15,10 @@ import './style.css'
 
 function Schedule({ page }: { page: 'home' | 'list' | 'detail' | 'seats' | 'checkout' }) {
   const { id } = useParams()
-  const schedule = useApi<EventInfo[]>('events')
+  const direct = page === 'seats' || page === 'checkout'
+  const schedule = useApi<EventInfo[]>(
+    direct && id && /^\d+$/.test(id) ? 'events?eventId=' + id : 'events',
+  )
   if (!schedule?.data) return <Status error={schedule?.error} />
   const events = upcoming(schedule.data)
   if (page === 'home') return <Home events={events} />
@@ -49,6 +53,7 @@ function App() {
   return (
     <>
       <Header />
+      <DemoNotice />
       <main>
         <Routes>
           <Route path="/" element={<Schedule page="home" />} />
@@ -62,6 +67,7 @@ function App() {
           <Route path="*" element={<Missing />} />
         </Routes>
       </main>
+      <PhotoCredits />
     </>
   )
 }

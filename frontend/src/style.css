@@ -290,10 +290,6 @@ p {
 .heroArt {
   animation: fade 0.65s ease;
 }
-.flip {
-  transform: scaleX(-1);
-  object-position: 38% top;
-}
 .hero:after {
   content: '';
   z-index: -1;
@@ -961,9 +957,6 @@ em {
   .heroArt {
     object-position: 76% center;
   }
-  .flip {
-    object-position: 30% center;
-  }
   .hero:after {
     background:
       linear-gradient(0deg, #09090b 1%, #09090b88 55%, transparent 95%),
@@ -1018,9 +1011,6 @@ em {
   }
   .hint {
     font-size: 12px;
-  }
-  .heroArt.flip {
-    object-position: 32% top;
   }
   .pass img {
     aspect-ratio: 2.4;
@@ -1179,4 +1169,102 @@ body:has(.map.enlarged) {
   inset: 48% 0 auto;
   pointer-events: none;
   text-align: center;
+}
+
+.demoNotice {
+  padding: 10px 5%;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.5;
+  letter-spacing: 0.045em;
+  background: #271811;
+  color: #ffc5a8;
+}
+.card .demoNotice,
+.pass .demoNotice {
+  padding: 0;
+  margin-top: 12px;
+  color: #ffa278;
+  background: none;
+  font-size: 10px;
+  text-align: left;
+}
+.credits {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding: 22px 0 32px;
+  font-size: 14px;
+}
+.credits p {
+  margin-top: 14px;
+}
+.credits li {
+  margin: 10px 0;
+}
+.credits a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.showDate {
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+  color: #d9d6de;
+  margin-top: 6px;
+}
+.sampleLayout {
+  font-size: 14px;
+  margin: -8px 0 16px;
+}
+img[data-photo='diljit'] {
+  object-position: 48% 46%;
+}
+img[data-photo='arijit'] {
+  object-position: 45% 5%;
+}
+img[data-photo='karan'] {
+  object-position: 55% 33%;
+}
+.hero {
+  background: var(--bg);
+}
+.heroArt {
+  width: 62%;
+  left: auto;
+  mask-image: linear-gradient(to right, transparent, black 38%);
+}
+.headline h1 {
+  max-width: 6em;
+  font-size: clamp(65px, 7.6vw, 125px);
+  text-wrap: balance;
+}
+.headline .performer {
+  font-size: 18px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 760px) {
+  .heroArt {
+    width: 100%;
+    height: 72%;
+    mask-image: linear-gradient(to top, transparent, black 54%);
+  }
+  .heroInner {
+    padding-top: 220px;
+    min-height: 570px;
+  }
+  .headline h1 {
+    font-size: clamp(38px, 10.7vw, 64px);
+    max-width: 100%;
+  }
+  .headline .performer {
+    font-size: 15px;
+  }
+  .demoNotice {
+    font-size: 10px;
+  }
+  .cta {
+    flex-wrap: wrap;
+  }
 }

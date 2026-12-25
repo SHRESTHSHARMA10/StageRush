@@ -2,24 +2,18 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, ArrowLeft, MapPin, Search, Ticket, AudioLines } from 'lucide-react'
 import { matches, localDay, date, time, type EventInfo } from './catalogue'
-import { art, Meta, Status } from './shared'
+import { ArtistPhoto, DemoNotice } from './Photography'
+import { Meta, Status } from './shared'
 
 type Props = { events: EventInfo[] }
 
 function Cards({ events }: Props) {
   return (
     <div className="cards">
-      {events.map((e, i) => (
+      {events.map((e) => (
         <Link key={e.id} to={'/concerts/' + e.concert_id + '?event=' + e.id} className="card">
           <div className="cover">
-            <img
-              src={art(
-                e.artist,
-                events.slice(0, i).some((other) => other.concert_id === e.concert_id),
-              )}
-              alt=""
-              loading="lazy"
-            />
+            <ArtistPhoto artist={e.artist} card />
             <div className="date">
               {date(e, { day: '2-digit' })}
               <small>{date(e, { month: 'short' })}</small>
@@ -29,14 +23,17 @@ function Cards({ events }: Props) {
           <div className="info">
             <div>
               <h3>{e.title}</h3>
-              <b>{e.artist}</b>
+              <b>
+                {e.city} · {time(e)}
+              </b>
             </div>
             <ArrowUpRight />
           </div>
           <p>
             <MapPin size={15} />
-            {e.city} · {e.name} · {time(e)}
+            {e.name}
           </p>
+          <DemoNotice />
         </Link>
       ))}
     </div>
@@ -52,30 +49,24 @@ export function Home({ events }: Props) {
   if (!e) return <Status>No upcoming shows. Check back soon.</Status>
   return (
     <>
-      <section className="hero" aria-label="Featured concerts">
-        <img
-          key={e.id}
-          className={'heroArt ' + (e.artist === 'North Atlas' ? 'flip' : '')}
-          src={art(e.artist)}
-          alt=""
-          fetchPriority="high"
-        />
+      <section className="hero" aria-label="Featured demos">
+        <ArtistPhoto key={e.id} className="heroArt" artist={e.artist} />
         <div className="wrap heroInner">
           <div className="headline" key={e.id} aria-live="polite">
             <span className="eyebrow">
               <AudioLines size={19} />
-              Featured concert
+              Featured demo
             </span>
             <h1>{e.title}</h1>
             <div className="performer">
-              {e.artist}
+              Sample performance
               <span>{e.genre}</span>
             </div>
             <Meta event={e} />
             <div className="cta">
-              <Link className="btn" to={'/concerts/' + e.concert_id}>
+              <Link className="btn" to={'/concerts/' + e.concert_id + '?event=' + e.id}>
                 <Ticket />
-                Get tickets
+                Preview show
               </Link>
               <Link className="btn glass" to="/concerts">
                 Explore concerts <ArrowRight />
@@ -140,7 +131,7 @@ export function Discovery({ events }: Props) {
     <div className="wrap page">
       <span className="eyebrow">
         <AudioLines />
-        Live calendar
+        Demo calendar
       </span>
       <h1>Explore concerts</h1>
       <div className="filters">

@@ -3,15 +3,6 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, MapPin, Clock3 } from 'lucide-react'
 import type { EventInfo } from './catalogue'
 import { date, time } from './catalogue'
-import sol from './art/afterglow.webp'
-import atlas from './art/signal.webp'
-import crowd from './art/arena.webp'
-
-export function art(artist: string, alternate = false) {
-  if (alternate) return crowd
-  return artist === 'Mira Sol' ? sol : artist === 'North Atlas' ? atlas : crowd
-}
-
 export function useApi<T>(path: string, revision = 0) {
   const [result, set] = useState<{ path: string; data?: T; error?: boolean }>()
   useEffect(() => {

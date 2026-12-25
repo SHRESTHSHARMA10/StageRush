@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { TicketCheck, Ticket, CheckCircle2, ArrowRight } from 'lucide-react'
-import { useApi, art, Status } from './shared'
+import { ArtistPhoto, DemoNotice } from './Photography'
+import { useApi, Status } from './shared'
 import { money } from './catalogue'
 
 type Pass = {
@@ -39,7 +40,7 @@ export function Tickets() {
       {state?.confirmed && (
         <p className="success">
           <CheckCircle2 />
-          Booking confirmed. Your digital tickets are ready.
+          Simulation complete. Your demo tickets are ready.
         </p>
       )}
       {!groups.size ? (
@@ -58,19 +59,18 @@ export function Tickets() {
         const t = items[0]
         return (
           <article key={id} className="pass panel">
-            <img src={art(t.artist)} alt="" />
+            <ArtistPhoto artist={t.artist} />
             <div>
               <span className="eyebrow">
                 Simulated · {new Date(t.attempted_at).toLocaleDateString()}
               </span>
-              <h2>
-                {t.title} · {t.artist}
-              </h2>
+              <h2>{t.title === t.artist ? t.artist : t.title + ' · ' + t.artist}</h2>
               <p>
                 {t.venue} · {new Date(t.starts_at).toLocaleString('en-IN', { timeZone: t.timezone })} (
                 {t.timezone})
               </p>
               <strong>{money(t.total_minor, t.currency)} total</strong>
+              <DemoNotice />
               <details open={!!state?.confirmed && t === tickets.data?.[0]}>
                 <summary>Digital tickets ({items.length})</summary>
                 {items.map((item) => (
