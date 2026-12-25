@@ -1,31 +1,56 @@
-# M3 reservation proposal
+# M3 guest reservations
 
-One row per event and physical seat. Selecting a seat in React has no effect on inventory.
-At READ COMMITTED, claim by conditional UPDATE of available or expired inventory
-using PostgreSQL time. Set a new reservation ID and five-minute expiry. Commit
-before returning. Never hold a transaction open while a person pays. Competing
-writers recheck the predicate after a conflicting commit. With 100 distinct buyers,
-expect one hold and 99 conflicts under normal load. Bound lock waits and return
-a retryable overload response on timeout. Offer adjacent seats on conflict.
+A selection is a browser draft until POST. A reservation is one event, one to
+six distinct seats or one standing section with quantity 1–6. The price is
+computed on the server in minor units. The hold ends after five minutes or
+at showtime, whichever comes first.
 
-Lock multiple seats in stable order and roll back the entire group on failure.
-For standing areas atomically increment held quantity only within remaining
-capacity. Keep a reservation ledger. Serialize expiry, cancellation and checkout
-on the reservation and inventory in consistent order. Decrement held counters
-once per terminal transition. A periodic worker releases expired groups.
-Reads should hide expired holds and new claims should reclaim them transactionally
-even if the worker is late. Guard every release by reservation ID so an old worker
-cannot release a new owner's seat. Checkout checks owner, active status and database
-time after acquiring locks. Enforce unique event-seat sales and persist scoped
-idempotency keys, payload fingerprints and results together with writes.
+## How competing requests resolve
 
-First successful writer wins. No FIFO or lottery guarantee. Fast clients can win
-repeatedly. Cap active holds per guest and event, throttle retries, prevent renewal
-loops and offer opt-in availability alerts. Do not automatically grant holds to
-absent customers. No finite wait guarantee exists for a scarce seat. For measured
-overload only, randomize the opening cohort once, admit subsequent arrivals FIFO
-with short-lived admission tokens and bounded concurrency. Admission never promises
-a seat. Keep public simulations isolated and bounded.
+1. Start a short transaction at PostgreSQL's default READ COMMITTED isolation.
+   Take a transaction-scoped advisory lock for the guest to serialize their
+   own retries. The session stores a random guest UUID. A unique guest and
+   request key identifies successful operations. Replaying returns the same
+   reservation and its current state without extending expiry. A changed
+   payload conflicts. Failed requests roll back and may be retried.
+2. Lock the event seat rows in ascending ID order or the single standing
+   inventory row with SELECT FOR UPDATE. A separate statement after acquiring
+   the locks reads the latest committed availability. This deliberately uses
+   explicit row locks instead of a single conditional update so a whole seat
+   group and its price can be validated together. All writers must follow
+   this protocol. The lock wait timeout is two seconds per acquisition.
+3. Reject an unavailable group as a whole. Otherwise write the ledger and
+   seat pointers and commit. The locks end here. Nobody waits for checkout.
+   Other buyers get a conflict and can immediately choose another spot.
+4. The seat_inventory and zone_inventory views count only active, unexpired
+   holds using database time. Standing holds are summed from the ledger.
+   The legacy reserved_count is zero in the demo and is never incremented
+   by this service. An expired seat pointer can be replaced immediately.
+   Every ten seconds each backend marks up to 500 due records expired using
+   SKIP LOCKED. Cleanup and cancellation only change the original ledger
+   record, so neither can release a new owner's seat. Read the views in
+   DBeaver for effective availability.
 
-Test simultaneous buyers, multi-seat rollback, expired reclaim vs delayed cleanup,
-payment vs expiry, last standing places, retry replay and abandoned holds in PostgreSQL.
+## Fairness and limits
+
+First successful writer wins. Scheduling and latency affect success. No FIFO
+or starvation guarantee exists. One active hold per guest and event, three
+successful holds per rolling 15 minutes, and a 30-second same-inventory
+cooldown after expiry limit repeated claims. These limits apply to a session,
+not a verified person. A new browser session can bypass them. Guest sessions
+are in memory. A restart or lost cookie leaves holds to expire in PostgreSQL.
+Use one API instance per frontend until session sharing is designed.
+
+Testcontainers runs 100 simultaneous service calls for one seat and 20 for
+the last two standing places. Tests also cover ownership, replay, expiry,
+late cleanup, capacity recovery, limits and all-or-nothing seat groups.
+These are integration tests, not a public load generator.
+
+## Future work
+
+M4 checkout must verify owner, expiry and active inventory after locking,
+enforce unique event-seat sales and persist payment idempotency results.
+Simulated payment only. Add availability broadcasts and snapshot recovery.
+For measured overload, consider randomizing the opening cohort, then admitting
+later arrivals FIFO with bounded concurrency. Admission never promises a seat.
+Do not queue five-minute holds. Keep any public simulation isolated and bounded.
