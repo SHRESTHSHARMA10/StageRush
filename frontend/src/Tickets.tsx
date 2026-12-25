@@ -1,43 +1,90 @@
-import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { TicketCheck, Ticket, CheckCircle2, ArrowRight } from 'lucide-react'
+import { useApi, art, Status } from './shared'
+import { money } from './catalogue'
 
-type Ticket = {
-  id:string; reservation_id:string; title:string; artist:string; venue:string; starts_at:string
-  timezone:string; section:string; row_label:string|null; seat_number:number|null
-  attempted_at:string; total_minor:number; currency:string
+type Pass = {
+  id: string
+  reservation_id: string
+  title: string
+  artist: string
+  venue: string
+  starts_at: string
+  timezone: string
+  section: string
+  row_label: string | null
+  seat_number: number | null
+  attempted_at: string
+  total_minor: number
+  currency: string
 }
 
-export function Tickets({version}:{version:number}) {
-  const [tickets,set] = useState<Ticket[]>()
-  const [error,fail] = useState(false)
-  useEffect(()=>{
-    const controller = new AbortController()
-    fetch('/api/bookings',{signal:controller.signal,cache:'no-store'}).then(r=>{
-      if(!r.ok) throw Error()
-      return r.json()
-    }).then(set).catch(()=>{if(!controller.signal.aborted) fail(true)})
-    return ()=>controller.abort()
-  },[version])
-  if(error) return <p>History unavailable. Close and reopen to retry.</p>
-  if(!tickets) return <p>Loading tickets…</p>
-  if(!tickets.length) return <p>No bookings on this browser yet.</p>
-  const groups = new Map<string,Ticket[]>()
-  for(const ticket of tickets) {
+export function Tickets() {
+  const { state } = useLocation()
+  const tickets = useApi<Pass[]>('bookings')
+  if (!tickets?.data) return <Status error={tickets?.error} />
+  const groups = new Map<string, Pass[]>()
+  for (const ticket of tickets.data) {
     const group = groups.get(ticket.reservation_id) ?? []
     group.push(ticket)
-    groups.set(ticket.reservation_id,group)
+    groups.set(ticket.reservation_id, group)
   }
-  return <section className="tickets">
-    <h2>My bookings</h2>
-    {[...groups].map(([id,items])=>{
-      const t=items[0]
-      return <section key={id}>
-        <small>SIMULATED · {new Date(t.attempted_at).toLocaleString()}</small>
-        <h3>{t.artist} · {t.title}</h3>
-        <p>{t.venue} · {new Date(t.starts_at).toLocaleString('en-IN',{timeZone:t.timezone})} ({t.timezone})</p>
-        <strong>{(t.total_minor/100).toLocaleString('en-IN',{style:'currency',currency:t.currency})} total</strong>
-        {items.map(item=><p key={item.id}>{item.section} {item.row_label ? item.row_label+item.seat_number : 'Standing'}
-          <br/><code>{item.id}</code></p>)}
-      </section>
-    })}
-  </section>
+  return (
+    <section className="wrap page history">
+      <span className="eyebrow">
+        <TicketCheck />
+        Guest pass
+      </span>
+      <h1>My bookings</h1>
+      {state?.confirmed && (
+        <p className="success">
+          <CheckCircle2 />
+          Booking confirmed. Your digital tickets are ready.
+        </p>
+      )}
+      {!groups.size ? (
+        <Status>
+          <Ticket size={40} />
+          <h2>No bookings yet</h2>
+          <p>Tickets you book in this browser will appear here.</p>
+          <Link className="btn" to="/concerts">
+            Explore concerts <ArrowRight />
+          </Link>
+        </Status>
+      ) : (
+        <p>Saved to this guest session. Clearing your cookies removes access to these tickets.</p>
+      )}
+      {[...groups].map(([id, items]) => {
+        const t = items[0]
+        return (
+          <article key={id} className="pass panel">
+            <img src={art(t.artist)} alt="" />
+            <div>
+              <span className="eyebrow">
+                Simulated · {new Date(t.attempted_at).toLocaleDateString()}
+              </span>
+              <h2>
+                {t.title} · {t.artist}
+              </h2>
+              <p>
+                {t.venue} · {new Date(t.starts_at).toLocaleString('en-IN', { timeZone: t.timezone })} (
+                {t.timezone})
+              </p>
+              <strong>{money(t.total_minor, t.currency)} total</strong>
+              <details open={!!state?.confirmed && t === tickets.data?.[0]}>
+                <summary>Digital tickets ({items.length})</summary>
+                {items.map((item) => (
+                  <div className="stub" key={item.id}>
+                    <Ticket /> {item.section} ·{' '}
+                    {item.row_label ? item.row_label + item.seat_number : 'Standing'}
+                    <code>{item.id}</code>
+                  </div>
+                ))}
+              </details>
+            </div>
+          </article>
+        )
+      })}
+    </section>
+  )
 }
