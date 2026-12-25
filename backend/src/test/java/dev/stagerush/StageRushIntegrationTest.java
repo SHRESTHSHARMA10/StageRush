@@ -1,5 +1,10 @@
 package dev.stagerush;
 
+import dev.stagerush.reservation.ReservationService;
+import dev.stagerush.reservation.ReservationService.Selection;
+import java.util.*;
+import java.util.concurrent.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -68,5 +73,77 @@ class StageRushIntegrationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
         assertThat(response.getBody()).isEqualTo("{\"status\":\"UP\"}");
+    }
+
+    @Autowired ReservationService holds;
+    @Autowired JdbcTemplate jdbc;
+
+    private void race(int buyers, Selection selection) throws Exception {
+        var start = new CyclicBarrier(buyers);
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var results = new ArrayList<Future<Integer>>();
+            for (int i=0; i<buyers; i++) {
+                results.add(pool.submit(() -> {
+                    start.await(10,TimeUnit.SECONDS);
+                    try {
+                        holds.reserve(UUID.randomUUID(),3,UUID.randomUUID(),selection);
+                        return 200;
+                    } catch (ResponseStatusException ex) {
+                        return ex.getStatusCode().value();
+                    }
+                }));
+            }
+            int wins = 0;
+            for (var result : results) {
+                int code = result.get(30,TimeUnit.SECONDS);
+                assertThat(code).isIn(200,409);
+                if (code == 200) wins++;
+            }
+            assertThat(wins).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void oneWinnerForHundredBuyers() throws Exception {
+        race(100,new Selection(List.of(1L),null,1));
+        assertThat(jdbc.queryForObject("SELECT status FROM seat_inventory WHERE event_id=3 AND seat_id=1",
+                String.class)).isEqualTo("RESERVED");
+    }
+
+    @Test
+    void lastStandingPlaces() throws Exception {
+        jdbc.update("UPDATE event_zones SET sold_count=capacity-2 WHERE event_id=3 AND section_id=1");
+        race(20,new Selection(List.of(),1L,2));
+        assertThat(jdbc.queryForObject("SELECT available FROM zone_inventory WHERE event_id=3 AND section_id=1",
+                Integer.class)).isZero();
+    }
+
+    @Test
+    void retryOwnershipExpiryAndReclaim() {
+        var guest = UUID.randomUUID();
+        var key = UUID.randomUUID();
+        var seats = new Selection(List.of(3L,2L),null,2);
+        var first = holds.reserve(guest,3,key,seats);
+        assertThat(holds.reserve(guest,3,key,seats).id()).isEqualTo(first.id());
+        assertThatThrownBy(() -> holds.reserve(guest,3,key,new Selection(List.of(2L),null,1)))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> holds.cancel(UUID.randomUUID(),first.id()))
+                .isInstanceOf(ResponseStatusException.class);
+        jdbc.update("UPDATE reservations SET expires_at=clock_timestamp()-interval '1 second' WHERE id=?",first.id());
+        var next = UUID.randomUUID();
+        var second = holds.reserve(next,3,UUID.randomUUID(),seats);
+        holds.expire();
+        assertThat(holds.cancel(guest,first.id()).state()).isEqualTo("EXPIRED");
+        assertThat(holds.current(next,3).orElseThrow().id()).isEqualTo(second.id());
+        assertThat(holds.cancel(next,second.id()).state()).isEqualTo("CANCELLED");
+        assertThat(holds.current(next,3)).isEmpty();
+    }
+
+    @Test
+    void soldSeatRejectsEntireGroup() {
+        assertThatThrownBy(() -> holds.reserve(UUID.randomUUID(),3,UUID.randomUUID(),
+                new Selection(List.of(4L,5L),null,2))).isInstanceOf(ResponseStatusException.class);
+        assertThat(jdbc.queryForObject("SELECT status FROM seat_inventory WHERE event_id=3 AND seat_id=5",
+                String.class)).isEqualTo("AVAILABLE");
     }
 }

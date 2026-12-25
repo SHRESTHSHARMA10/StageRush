@@ -43,12 +43,12 @@ class VenueQueries {
     Map<String,Object> inventory(long id) {
         requireExists("SELECT id FROM concert_events WHERE id=?", id);
         var seats = sql.sql("""
-            SELECT seat_id, price_minor, status FROM event_seats
+            SELECT seat_id, price_minor, status FROM seat_inventory
             WHERE event_id=? ORDER BY seat_id
             """).param(id).query().listOfRows();
         var zones = sql.sql("""
-            SELECT section_id, price_minor, capacity-reserved_count-sold_count AS available
-            FROM event_zones WHERE event_id=? ORDER BY section_id
+            SELECT section_id, price_minor, available
+            FROM zone_inventory WHERE event_id=? ORDER BY section_id
             """).param(id).query().listOfRows();
         return Map.of("eventId", id, "seats", seats, "zones", zones);
     }
