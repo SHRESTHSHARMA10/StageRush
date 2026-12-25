@@ -1087,3 +1087,96 @@ em {
     transition: none !important;
   }
 }
+.arena .legend i:first-child {
+  background: #58ebda;
+}
+.arena .toolbar,
+.arena .hint {
+  left: 12px;
+  right: 12px;
+}
+.arena .toolbar span,
+.arena .round,
+.arena .hint,
+.viewMode {
+  background: #0b0917df;
+  border: 1px solid #ffffff30;
+  border-radius: 22px;
+}
+.arena .toolbar span,
+.arena .hint,
+.viewMode {
+  padding: 8px 13px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.arena .hint {
+  max-width: fit-content;
+  margin: auto;
+  bottom: 12px;
+}
+.viewMode:hover,
+.viewMode[aria-pressed='true'] {
+  background: #fff;
+  color: #141416;
+}
+.plan {
+  position: absolute;
+  inset: 10% 0;
+  height: 80%;
+  width: 100%;
+  cursor: pointer;
+}
+@media (max-width: 540px) {
+  .arena .toolbar span,
+  .viewMode {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  .arena .camera {
+    gap: 4px;
+  }
+  .arena .toolbar {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .arena .hint {
+    font-size: 11px;
+  }
+}
+.arena .map.enlarged {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  border-radius: 0;
+}
+body:has(.map.enlarged) {
+  overflow: hidden;
+}
+.enlarged .scene {
+  min-height: 0;
+}
+@media (max-width: 410px) {
+  .arena .toolbar .online {
+    font-size: 0;
+    padding: 6px;
+    border: none;
+    background: none;
+  }
+  .arena .toolbar .online:before {
+    margin: 0;
+  }
+  .arena .toolbar {
+    justify-content: flex-end;
+  }
+  .arena .toolbar span {
+    margin-right: auto;
+  }
+}
+.scene:has(canvas)::before {
+  content: 'Loading arena…';
+  position: absolute;
+  inset: 48% 0 auto;
+  pointer-events: none;
+  text-align: center;
+}

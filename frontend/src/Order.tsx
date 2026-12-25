@@ -1,5 +1,7 @@
+import { MapFallback, SceneBoundary } from './arena/MapFallback'
+import { audiencePosition } from './arena/view'
 import { Link, useNavigate } from 'react-router-dom'
-import { Timer, ArrowRight, RotateCcw, Plus, Minus } from 'lucide-react'
+import { Timer, ArrowRight, RotateCcw, Plus, Minus, Expand, Shrink } from 'lucide-react'
 import { art, Back, Meta, useApi, Status } from './shared'
 import { money, type EventInfo } from './catalogue'
 import { useLive } from './useLive'
@@ -36,6 +38,17 @@ export function Order({ event, checkout }: { event: EventInfo; checkout: boolean
   )
   const [draft, choose] = useState<string[]>([])
   const [quantity, setQuantity] = useState(1)
+  const [expanded, expand] = useState(false)
+  useEffect(() => {
+    if (!expanded) return
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') expand(false)
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [expanded])
+  const [inside, view] = useState(false)
+  const [failed, fail] = useState(false)
   const [hover, point] = useState('')
   const control = useRef<((action: import('./Venue').CameraAction) => void) | null>(null)
   useEffect(() => {
@@ -147,36 +160,81 @@ export function Order({ event, checkout }: { event: EventInfo; checkout: boolean
         <Meta event={event} showTime />
       </div>
       <article className="arena">
-        <section className="map">
+        <section className={expanded ? 'map enlarged' : 'map'}>
           <div className="toolbar">
             <span className={live.online ? 'online' : 'offline'}>
               {live.online ? 'LIVE' : 'RECONNECTING'}
             </span>
             <div className="camera">
-              <button className="round" aria-label="Zoom out" onClick={() => control.current?.('out')}>
-                <Minus />
-              </button>
-              <button className="round" aria-label="Zoom in" onClick={() => control.current?.('in')}>
-                <Plus />
-              </button>
+              {!failed && (
+                <>
+                  <button
+                    className="viewMode"
+                    aria-pressed={inside}
+                    onClick={() => {
+                      view(!inside)
+                      point('')
+                    }}
+                  >
+                    {inside ? 'Seat map' : 'Audience view'}
+                  </button>
+                  <button
+                    className="round"
+                    aria-label="Zoom out"
+                    onClick={() => control.current?.('out')}
+                  >
+                    <Minus />
+                  </button>
+                  <button className="round" aria-label="Zoom in" onClick={() => control.current?.('in')}>
+                    <Plus />
+                  </button>
+                  <button
+                    className="round"
+                    aria-label="Reset view"
+                    onClick={() => control.current?.('reset')}
+                  >
+                    <RotateCcw />
+                  </button>
+                </>
+              )}
               <button
                 className="round"
-                aria-label="Reset view"
-                onClick={() => control.current?.('reset')}
+                aria-label={expanded ? 'Exit expanded view' : 'Expand arena'}
+                onClick={() => expand(!expanded)}
               >
-                <RotateCcw />
+                {expanded ? <Shrink /> : <Expand />}
               </button>
             </div>
           </div>
           <div className="scene">
-            <Suspense fallback={<Status />}>
-              <Venue control={control} {...arena} selected={selected} pick={pick} hover={point} />
-            </Suspense>
+            {failed ? (
+              <MapFallback arena={arena} selected={selected} pick={pick} />
+            ) : (
+              <SceneBoundary onFailure={() => fail(true)}>
+                <Suspense fallback={<Status />}>
+                  <Venue
+                    image={art(event.artist)}
+                    inside={inside}
+                    control={control}
+                    {...arena}
+                    selected={selected}
+                    pick={pick}
+                    hover={point}
+                  />
+                </Suspense>
+              </SceneBoundary>
+            )}
           </div>
           <div className="hint">
-            {preview
-              ? preview.label + ' · ' + (preview.available ? formatPrice(preview.price) : 'Unavailable')
-              : 'Drag to orbit · Scroll to zoom · Tap to select'}
+            {failed
+              ? '3D unavailable · Select on the 2D map'
+              : inside
+                ? audiencePosition(arena, selected).label + ' · Drag to look around'
+                : preview
+                  ? preview.label +
+                    ' · ' +
+                    (preview.available ? formatPrice(preview.price) : 'Unavailable')
+                  : 'Drag to orbit · Pinch or scroll to zoom · Tap to select'}
           </div>
         </section>
         <aside className="panel">
