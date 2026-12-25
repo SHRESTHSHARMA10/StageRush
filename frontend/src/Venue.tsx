@@ -165,6 +165,9 @@ function Anchors({
 }) {
   const point = useMemo(() => new Vector3(), [])
   useFrame(({ camera, size }) => {
+    // Projection runs before Three renders. On a delayed GLB load this can be
+    // the only frame after the camera moves from its default position.
+    camera.updateMatrixWorld()
     for (const b of blocks) {
       const node = nodes.current.get(b.id)
       if (!node) continue
